@@ -1790,6 +1790,13 @@ int main()
 		for (const AnywhereKey& k : anywhereKeys)
 			Check(isStartRow(functionRow(k.key, 127004), k.rva127004) && isStartRow(functionRow(k.key, 128786), k.rva128786),
 				(std::string("real function rows: ") + k.key + " has a measured row on each build").c_str());
+		// The Mass processor call on the two older client builds: one function-start row each, the same pattern.
+		{
+			const Real::VersionMap::FunctionRow* a = functionRow("UMassProcessor::CallExecute", 127004);
+			const Real::VersionMap::FunctionRow* b = functionRow("UMassProcessor::CallExecute", 129402);
+			Check(isStartRow(a, 0x0444C170) && isStartRow(b, 0x044525B0) && strcmp(a->pattern, b->pattern) == 0,
+				"real function rows: UMassProcessor::CallExecute has a function-start row on CL-127004 and CL-129402");
+		}
 
 		const Real::VersionMap::FunctionRow* oldRow = functionRow("SplinePayload::GetSplineActorData", 127004);
 		const Real::VersionMap::FunctionRow* newRow = functionRow("SplinePayload::GetSplineActorData", 128786);

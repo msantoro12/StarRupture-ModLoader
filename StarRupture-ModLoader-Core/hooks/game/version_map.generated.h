@@ -22,7 +22,7 @@ inline constexpr std::array<Build, 4> kBuilds = {{
 	{ 130045, 0xCCBFE20D, 0x0F47F000, "steam_build 26750759" },
 }};
 
-inline constexpr std::array<FunctionRow, 912> kFunctionRows = {{
+inline constexpr std::array<FunctionRow, 914> kFunctionRows = {{
 	// AAbstractMassEnemySpawner::ActivateSpawner
 	{ 127004, 0xE8972298, 0x0F35C000, 1, 0x00000000, false, "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 81 ?? ?? ?? ?? 48 8B D9 33 D2", 0, -1, -1, 0x08C4AF80, nullptr },
 	{ 128786, 0xCF8579A6, 0x0F47D000, 1, 0x00000000, false, "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 81 ?? ?? ?? ?? 48 8B D9 33 D2", 0, -1, -1, 0x08CDACC0, nullptr },
@@ -1027,6 +1027,9 @@ inline constexpr std::array<FunctionRow, 912> kFunctionRows = {{
 	{ 128786, 0xCF8579A6, 0x0F47D000, 1, 0x00000000, false, "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 83 79 ?? ?? 49 8B D8 48 8B FA 48 8B F1 75 ?? 4C 8D 0D ?? ?? ?? ?? 41 B8 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 ?? 90 ?? 48 8B 4E", 0, -1, -1, 0x073F23B0, nullptr },
 	{ 129402, 0x6499F129, 0x0F482000, 1, 0x00000000, false, "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 83 79 ?? ?? 49 8B D8 48 8B FA 48 8B F1 75 ?? 4C 8D 0D ?? ?? ?? ?? 41 B8 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 ?? 90 ?? 48 8B 4E", 0, -1, -1, 0x073F2C90, nullptr },
 	{ 130045, 0xCCBFE20D, 0x0F47F000, 1, 0x00000000, false, "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 83 79 ?? ?? 49 8B D8 48 8B FA 48 8B F1 75 ?? 4C 8D 0D ?? ?? ?? ?? 41 B8 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 ?? 90 ?? 48 8B 4E", 0, -1, -1, 0x073F32C0, nullptr },
+	// UMassProcessor::CallExecute
+	{ 127004, 0xE8972298, 0x0F35C000, 1, 0x00000000, false, "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 80 79 53 00 49 8B F8 48 8B F2 48 8B D9 75 ?? 48 89 4C 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8D 53 ?? 48 8D 8F ?? ?? ?? ?? E8", 0, -1, -1, 0x0444C170, nullptr },
+	{ 129402, 0x6499F129, 0x0F482000, 1, 0x00000000, false, "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 80 79 53 00 49 8B F8 48 8B F2 48 8B D9 75 ?? 48 89 4C 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8D 53 ?? 48 8D 8F ?? ?? ?? ?? E8", 0, -1, -1, 0x044525B0, nullptr },
 	// UMassSignalSubsystem::SignalEntities
 	{ 127004, 0xE8972298, 0x0F35C000, 1, 0x00000000, false, "48 8B C4 48 89 50 ?? 55 48 81 EC ?? ?? ?? ?? 41 83 78", 0, -1, -1, 0x06603E60, nullptr },
 	{ 128786, 0xCF8579A6, 0x0F47D000, 1, 0x00000000, false, "48 8B C4 48 89 50 ?? 55 48 81 EC ?? ?? ?? ?? 41 83 78", 0, -1, -1, 0x0660ADD0, nullptr },
@@ -2237,7 +2240,7 @@ inline constexpr std::array<FieldRow, 761> kFieldRows = {{
 	{ 130045, 0x0, 0x10, 0x00, nullptr },
 }};
 
-inline constexpr std::array<Index, 232> kFunctions = {{
+inline constexpr std::array<Index, 233> kFunctions = {{
 	{ "AAbstractMassEnemySpawner::ActivateSpawner", 0, 4 },
 	{ "AAbstractMassEnemySpawner::DeactivateSpawner", 4, 4 },
 	{ "AActor::BeginPlay", 8, 4 },
@@ -2442,34 +2445,35 @@ inline constexpr std::array<Index, 232> kFunctions = {{
 	{ "ULineBatchComponent::DrawLines", 788, 4 },
 	{ "ULineBatchComponent::Flush", 792, 4 },
 	{ "UMassActorSubsystem::GetEntityHandleFromActor", 796, 4 },
-	{ "UMassSignalSubsystem::SignalEntities", 800, 4 },
-	{ "UMassSignalSubsystem::SignalEntity", 804, 4 },
-	{ "UObject::AddRef", 808, 4 },
-	{ "UObject::ProcessEvent", 812, 4 },
-	{ "UPackage::FullyLoad", 816, 4 },
-	{ "UStreamableRenderAsset::SetForceMipLevelsToBeResident", 820, 4 },
-	{ "UStreamableRenderAsset::WaitForPendingInitOrStreaming", 824, 4 },
-	{ "UStreamableRenderAsset::WaitForStreaming", 828, 4 },
-	{ "UTexture2D::CreateTransient", 832, 4 },
-	{ "UTexture2D::GetNumMips", 836, 4 },
-	{ "UTexture2D::GetNumMipsAllowed", 840, 4 },
-	{ "UTexture2D::GetNumResidentMips", 844, 4 },
-	{ "UTexture2D::StreamIn", 848, 4 },
-	{ "UTexture::GetResource", 852, 4 },
-	{ "UTextureRenderTarget2D::GameThread_GetRenderTargetResource", 856, 4 },
-	{ "UTextureRenderTarget2D::InitCustomFormat", 860, 4 },
-	{ "UWidgetBlueprintLibrary::GetBrushResourceAsTexture2D", 864, 4 },
-	{ "UWorld::BeginPlay", 868, 4 },
-	{ "UWorld::CleanupWorld", 872, 4 },
-	{ "UWorld::CreateWorld", 876, 4 },
-	{ "UWorld::DestroyActor", 880, 4 },
-	{ "UWorld::EndPlay", 884, 4 },
-	{ "UWorld::GetFirstPlayerController", 888, 4 },
-	{ "UWorld::GetSubsystem<UCrEntityGridSubsystem>", 892, 4 },
-	{ "UWorld::GetSubsystem<UMassEntitySubsystem>", 896, 4 },
-	{ "UWorld::InitWorld", 900, 4 },
-	{ "UWorld::IsVisibilityRequestPending", 904, 4 },
-	{ "UWorld::UpdateWorldComponents", 908, 4 },
+	{ "UMassProcessor::CallExecute", 800, 2 },
+	{ "UMassSignalSubsystem::SignalEntities", 802, 4 },
+	{ "UMassSignalSubsystem::SignalEntity", 806, 4 },
+	{ "UObject::AddRef", 810, 4 },
+	{ "UObject::ProcessEvent", 814, 4 },
+	{ "UPackage::FullyLoad", 818, 4 },
+	{ "UStreamableRenderAsset::SetForceMipLevelsToBeResident", 822, 4 },
+	{ "UStreamableRenderAsset::WaitForPendingInitOrStreaming", 826, 4 },
+	{ "UStreamableRenderAsset::WaitForStreaming", 830, 4 },
+	{ "UTexture2D::CreateTransient", 834, 4 },
+	{ "UTexture2D::GetNumMips", 838, 4 },
+	{ "UTexture2D::GetNumMipsAllowed", 842, 4 },
+	{ "UTexture2D::GetNumResidentMips", 846, 4 },
+	{ "UTexture2D::StreamIn", 850, 4 },
+	{ "UTexture::GetResource", 854, 4 },
+	{ "UTextureRenderTarget2D::GameThread_GetRenderTargetResource", 858, 4 },
+	{ "UTextureRenderTarget2D::InitCustomFormat", 862, 4 },
+	{ "UWidgetBlueprintLibrary::GetBrushResourceAsTexture2D", 866, 4 },
+	{ "UWorld::BeginPlay", 870, 4 },
+	{ "UWorld::CleanupWorld", 874, 4 },
+	{ "UWorld::CreateWorld", 878, 4 },
+	{ "UWorld::DestroyActor", 882, 4 },
+	{ "UWorld::EndPlay", 886, 4 },
+	{ "UWorld::GetFirstPlayerController", 890, 4 },
+	{ "UWorld::GetSubsystem<UCrEntityGridSubsystem>", 894, 4 },
+	{ "UWorld::GetSubsystem<UMassEntitySubsystem>", 898, 4 },
+	{ "UWorld::InitWorld", 902, 4 },
+	{ "UWorld::IsVisibilityRequestPending", 906, 4 },
+	{ "UWorld::UpdateWorldComponents", 910, 4 },
 }};
 
 inline constexpr std::array<Index, 304> kFields = {{

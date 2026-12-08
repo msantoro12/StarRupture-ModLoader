@@ -1685,6 +1685,17 @@ int main()
 		oldRow = fieldRow("UCrEnviroWaveTimerSubsystem::TimerActor", 127004);
 		newRow = fieldRow("UCrEnviroWaveTimerSubsystem::TimerActor", 128786);
 		Check(oldRow && oldRow->offset == 0x90 && newRow && newRow->offset == 0x98, "real field rows: TimerActor 0x90 on CL-127004, 0x98 on CL-128786");
+		// The building component's placement location (an FVector, 0x18 bytes) sits at 0x798 on CL-127004 and 0x6C0 on the rest.
+		{
+			const struct { uint32_t cl; int32_t offset; } placement[] = { { 127004, 0x798 }, { 128786, 0x6C0 }, { 129402, 0x6C0 }, { 130045, 0x6C0 } };
+			bool placementRows = true;
+			for (const auto& p : placement)
+			{
+				const Real::VersionMap::FieldRow* row = fieldRow("UCrBuildingComponent::PlacementLocation", p.cl);
+				placementRows = placementRows && row && row->offset == p.offset && row->size == 0x18 && row->boolMask == 0;
+			}
+			Check(placementRows, "real field rows: UCrBuildingComponent::PlacementLocation has its own offset and 0x18 bytes on all four builds");
+		}
 		// The hotbar subsystem exists only on CL-129402: a row there, none on the older builds.
 		const Real::VersionMap::FieldRow* index = fieldRow("UCrHotbarLocalPlayerSubsystem::CurrentHotbarIndex", 129402);
 		const Real::VersionMap::FieldRow* pages = fieldRow("UCrHotbarLocalPlayerSubsystem::Hotbars", 129402);
@@ -1786,10 +1797,14 @@ int main()
 			{ "ACrAPHelper::GetBoxCollisionResult",             0x074EB530, 0x07521070 },
 			{ "UCrSocketSnapPlacementMethod::GetSnappedSocket", 0x074C0920, 0x074DAE00 },
 			{ "UCrBuildingStabilitySubsystem::IsSocketFree",    0x074651D0, 0x074E6100 },
+			{ "UCrBuildingComponent::GetActorPlacementLocation", 0x07453F80, 0x07481120 },
 		};
 		for (const AnywhereKey& k : anywhereKeys)
 			Check(isStartRow(functionRow(k.key, 127004), k.rva127004) && isStartRow(functionRow(k.key, 128786), k.rva128786),
 				(std::string("real function rows: ") + k.key + " has a measured row on each build").c_str());
+		Check(isStartRow(functionRow("UCrBuildingComponent::GetActorPlacementLocation", 129402), 0x07481B40)
+			&& isStartRow(functionRow("UCrBuildingComponent::GetActorPlacementLocation", 130045), 0x074823F0),
+			"real function rows: UCrBuildingComponent::GetActorPlacementLocation has a row on CL-129402 and CL-130045");
 
 		const Real::VersionMap::FunctionRow* oldRow = functionRow("SplinePayload::GetSplineActorData", 127004);
 		const Real::VersionMap::FunctionRow* newRow = functionRow("SplinePayload::GetSplineActorData", 128786);

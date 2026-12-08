@@ -2343,6 +2343,22 @@ int main()
 		for (const AnywhereKey& k : anywhereKeys)
 			Check(isStartRow(functionRow(k.key, 127004), k.rva127004) && isStartRow(functionRow(k.key, 128786), k.rva128786),
 				(std::string("real function rows: ") + k.key + " has a measured row on each build").c_str());
+		// The render thread flush natives: a function-start row on each of the four builds.
+		{
+			const struct { const char* key; uint32_t rva[4]; } renderFlush[] = {
+				{ "FRHICommandListImmediate::ImmediateFlush", { 0x03A441D0, 0x03A4A830, 0x03A4A510, 0x03A49F50 } },
+				{ "FlushRenderingCommands",                   { 0x03B067F0, 0x03B0CE50, 0x03B0CB30, 0x03B0C570 } },
+				{ "FRenderCommandFence::Wait",                { 0x03B22000, 0x03B28660, 0x03B28340, 0x03B27D80 } },
+			};
+			const uint32_t builds[4] = { 127004, 128786, 129402, 130045 };
+			for (const auto& k : renderFlush)
+			{
+				bool allRows = true;
+				for (int i = 0; i < 4; ++i)
+					allRows = allRows && isStartRow(functionRow(k.key, builds[i]), k.rva[i]);
+				Check(allRows, (std::string("real function rows: ") + k.key + " has a function-start row on all four builds").c_str());
+			}
+		}
 
 		const Real::VersionMap::FunctionRow* oldRow = functionRow("SplinePayload::GetSplineActorData", 127004);
 		const Real::VersionMap::FunctionRow* newRow = functionRow("SplinePayload::GetSplineActorData", 128786);

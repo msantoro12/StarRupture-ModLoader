@@ -29,6 +29,7 @@
 #include "hooks/game/scan_patterns.h"
 #include "hooks/game/ufunction_resolve.h"
 #include "core/sdk_globals.h"
+#include "params/param_blocks.h"
 #ifdef MODLOADER_SERVER_BUILD
 #include "hooks/http/http_server_hook.h"
 #endif
@@ -1875,6 +1876,15 @@ namespace ModLoaderLogger
 		PluginManager::GetFeatureCatalog
 	};
 
+#if defined(MODLOADER_CLIENT_BUILD) || defined(MODLOADER_SERVER_BUILD)
+	static IPluginParamBlocks g_paramBlocks = {
+		&ParamBlocks::IsAvailable,
+		&ParamBlocks::Create,
+		&ParamBlocks::GetParam,
+		&ParamBlocks::Destroy,
+	};
+#endif
+
 	static IPluginHooks g_pluginHooks = {
 		&g_spawnerHooks,
 		&g_hookUtils,
@@ -1926,7 +1936,11 @@ namespace ModLoaderLogger
 		                     //        Network, and left null on generic builds
 		&g_pluginRegistry,   // v80 -- Registry; every build
 		nullptr,             // v84 -- reserved, always null
-		nullptr,             // v84 -- ParamBlocks
+#if defined(MODLOADER_CLIENT_BUILD) || defined(MODLOADER_SERVER_BUILD)
+		&g_paramBlocks,      // v84 -- ParamBlocks (server + client)
+#else
+		nullptr,             // v84 -- ParamBlocks is null on generic builds
+#endif
 	};
 	static bool g_networkChannelInitialized = false;
 

@@ -818,6 +818,7 @@
     </ClCompile>
     <ClCompile Include="hooks\memory\engine_allocator.cpp" />
     <ClCompile Include="params\param_blocks.cpp" />
+    <ClCompile Include="params\param_blocks_game.cpp" />
     <ClCompile Include="logging\logger.cpp" />
     <ClCompile Include="logging\plugin_log_levels.cpp" />
     <ClCompile Include="logging\game_log_filter.cpp" />

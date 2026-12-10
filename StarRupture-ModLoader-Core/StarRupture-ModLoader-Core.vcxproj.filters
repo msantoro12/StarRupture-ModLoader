@@ -770,6 +770,9 @@
     <ClCompile Include="params\param_blocks.cpp">
       <Filter>Source Files\params</Filter>
     </ClCompile>
+    <ClCompile Include="params\param_blocks_game.cpp">
+      <Filter>Source Files\params</Filter>
+    </ClCompile>
     <ClCompile Include="UI\imgui_backend_shim.cpp">
       <Filter>Source Files\UI\modloader</Filter>
     </ClCompile>

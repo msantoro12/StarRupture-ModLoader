@@ -39,6 +39,7 @@
 #include "../hooks/http/http_server_hook.h"
 #include "../utils/thread_utils.h"
 #include "../utils/pak_list.h"
+#include "params/param_blocks.h"
 
 // The part of a partial layout change (LayoutCheck::Decide) both builds share:
 // the preload plugins shut down (they keep the game's layouts compiled in and
@@ -398,6 +399,7 @@ DWORD WINAPI MainInitThreadProc(LPVOID)
     }
 
     SdkGlobals::ResolveAndApply();
+    ParamBlocks::InstallGameOps();
 
     LogToFile::Info("[init] Installing engine hooks...");
     const ULONGLONG hooksStart = GetTickCount64();

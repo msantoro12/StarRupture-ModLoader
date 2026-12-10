@@ -34,6 +34,13 @@ namespace ParamBlocks
 		g_ops = ops;
 	}
 
+	bool SlotsInOrder(const uintptr_t* slots, int32_t count, uintptr_t initialize, uintptr_t destroy)
+	{
+		const uintptr_t* end   = slots + count;
+		const uintptr_t* first = std::find(slots, end, initialize);
+		return first != end && std::find(first + 1, end, destroy) != end;
+	}
+
 	bool IsAvailable()
 	{
 		return g_ops.available && g_ops.available();

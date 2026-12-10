@@ -52,6 +52,14 @@ namespace ParamBlocks
 	// Set once, before any plugin can call in. Until then the feature is unavailable.
 	void SetOps(const ParamOps& ops);
 
+	// Sets the running game's ops (param_blocks_game.cpp). Init thread, after
+	// the pattern preflight and before any plugin loads.
+	void InstallGameOps();
+
+	// True when both addresses are among the vtable slots, `initialize` at the
+	// lower one.
+	bool SlotsInOrder(const uintptr_t* slots, int32_t count, uintptr_t initialize, uintptr_t destroy);
+
 	// The four members of IPluginParamBlocks, with the rules given there.
 	bool  IsAvailable();
 	void* Create(const IPluginSelf* self, void* function);

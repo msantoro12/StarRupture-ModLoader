@@ -435,8 +435,22 @@ static void TestGetParam()
 	Check(!g_api.GetParam(block, "Count", nullptr), "gone after Destroy");
 }
 
+static void TestSlotsInOrder()
+{
+	const uintptr_t slots[] = { 1, 2, 3, 4 };
+	const uintptr_t reversed[] = { 3, 2 };
+
+	Check(ParamBlocks::SlotsInOrder(slots, 4, 2, 3), "slots: both, in order");
+	Check(ParamBlocks::SlotsInOrder(slots, 4, 1, 4), "slots: in order with others between");
+	Check(!ParamBlocks::SlotsInOrder(reversed, 2, 2, 3), "slots: reversed");
+	Check(!ParamBlocks::SlotsInOrder(slots, 4, 9, 3), "slots: initialize missing");
+	Check(!ParamBlocks::SlotsInOrder(slots, 4, 2, 9), "slots: destroy missing");
+	Check(!ParamBlocks::SlotsInOrder(slots, 0, 1, 2), "slots: none");
+}
+
 int main()
 {
+	TestSlotsInOrder();
 	TestNoOps();
 	ParamBlocks::SetOps(kFakeOps);
 

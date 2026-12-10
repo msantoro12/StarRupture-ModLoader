@@ -23,7 +23,7 @@ inline constexpr std::array<Build, 5> kBuilds = {{
 	{ 131596, 0x6DEEC2A7, 0x0F52E000, "steam_build 27251815" },
 }};
 
-inline constexpr std::array<FunctionRow, 1223> kFunctionRows = {{
+inline constexpr std::array<FunctionRow, 1225> kFunctionRows = {{
 	// AAbstractMassEnemySpawner::ActivateSpawner
 	{ 127004, 0xE8972298, 0x0F35C000, 1, 0x00000000, false, "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 81 ?? ?? ?? ?? 48 8B D9 33 D2", 0, -1, -1, 0x08C4AF80, nullptr },
 	{ 128786, 0xCF8579A6, 0x0F47D000, 1, 0x00000000, false, "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 81 ?? ?? ?? ?? 48 8B D9 33 D2", 0, -1, -1, 0x08CDACC0, nullptr },
@@ -1372,6 +1372,10 @@ inline constexpr std::array<FunctionRow, 1223> kFunctionRows = {{
 	{ 129402, 0x6499F129, 0x0F482000, 1, 0x00000000, false, "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 41 0F B6 F8 0F B6 F2 48 8B D9 E8 ?? ?? ?? ?? 83 BB B8 00 00 00 FF 74 ??", 0, -1, -1, 0x052A2DA0, nullptr },
 	{ 130045, 0xCCBFE20D, 0x0F47F000, 1, 0x00000000, false, "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 41 0F B6 F8 0F B6 F2 48 8B D9 E8 ?? ?? ?? ?? 83 BB B8 00 00 00 FF 74 ??", 0, -1, -1, 0x052A2860, nullptr },
 	{ 131596, 0x6DEEC2A7, 0x0F52E000, 1, 0x00000000, false, "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 41 0F B6 F8 0F B6 F2 48 8B D9 E8 ?? ?? ?? ?? 83 BB B8 00 00 00 FF 74 ??", 0, -1, -1, 0x052A2FC0, nullptr },
+	// UStruct::DestroyStruct
+	{ 131596, 0x6DEEC2A7, 0x0F52E000, 1, 0x00000000, false, "48 89 54 24 10 53 41 54 41 55 41 57 48 83 EC 38 44 0F BF 49 5C 45 32 FF 48 8B 99 80 00 00 00 45 8B E8 45 8D 61 FF 41 F7 D9 44 03 61 58 45 23 E1 48 85 DB 0F 84 ?? ?? ?? ?? 48 89 6C 24 60 48 B8 00 00 00 00 10 00 00 00 48 89 74 24 70 48 89 7C 24 78 4C 89 74 24 30 45 84 FF 0F 85 ?? ?? ?? ??", 0, -1, -1, 0x015E6DD0, nullptr },
+	// UStruct::InitializeStruct
+	{ 131596, 0x6DEEC2A7, 0x0F52E000, 1, 0x00000000, false, "40 53 41 54 41 55 41 56 41 57 48 83 EC 30 45 8B F8 4C 8B E2 48 8B D9 48 85 D2 75 26 4C 8D 0D ?? ?? ?? ?? 41 B8 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 02 90 CC 0F BF 4B 5C 33 D2 44 8B 6B 58 41 FF CD 44 03 E9 F7 D9 44 23 E9 49 8B CC 4D 63 F5 4D 8B C6 E8 ?? ?? ?? ?? 48 8B 5B 70 48 85 DB 0F 84 ?? ?? ?? ?? 48 89 6C 24 60 33 D2 48 89 74 24 68 48 89 7C 24 70 8B 43 30 0F AF 43 34 03 43 44 41 3B C5", 0, -1, -1, 0x015F6B10, nullptr },
 	// UTexture2D::CreateTransient
 	{ 127004, 0xE8972298, 0x0F35C000, 1, 0x00000000, false, "48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 50 4C 8B AD C0 00 00 00 44 8B E1 41 0F B6 C0 44 8B FA 88 44 24 50 49 8B D9", 0, -1, -1, 0x052DBB40, nullptr },
 	{ 128786, 0xCF8579A6, 0x0F47D000, 1, 0x00000000, false, "48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 50 4C 8B AD C0 00 00 00 44 8B E1 41 0F B6 C0 44 8B FA 88 44 24 50 49 8B D9", 0, -1, -1, 0x052E22F0, nullptr },
@@ -3508,7 +3512,7 @@ inline constexpr std::array<FieldRow, 1401> kFieldRows = {{
 	{ 131596, 0x0, 0x10, 0x00, nullptr },
 }};
 
-inline constexpr std::array<Index, 245> kFunctions = {{
+inline constexpr std::array<Index, 247> kFunctions = {{
 	{ "AAbstractMassEnemySpawner::ActivateSpawner", 0, 5 },
 	{ "AAbstractMassEnemySpawner::DeactivateSpawner", 5, 5 },
 	{ "AActor::BeginPlay", 10, 5 },
@@ -3734,26 +3738,28 @@ inline constexpr std::array<Index, 245> kFunctions = {{
 	{ "UStreamableRenderAsset::SetForceMipLevelsToBeResident", 1108, 5 },
 	{ "UStreamableRenderAsset::WaitForPendingInitOrStreaming", 1113, 5 },
 	{ "UStreamableRenderAsset::WaitForStreaming", 1118, 5 },
-	{ "UTexture2D::CreateTransient", 1123, 5 },
-	{ "UTexture2D::GetNumMips", 1128, 5 },
-	{ "UTexture2D::GetNumMipsAllowed", 1133, 5 },
-	{ "UTexture2D::GetNumResidentMips", 1138, 5 },
-	{ "UTexture2D::StreamIn", 1143, 5 },
-	{ "UTexture::GetResource", 1148, 5 },
-	{ "UTextureRenderTarget2D::GameThread_GetRenderTargetResource", 1153, 5 },
-	{ "UTextureRenderTarget2D::InitCustomFormat", 1158, 5 },
-	{ "UWidgetBlueprintLibrary::GetBrushResourceAsTexture2D", 1163, 5 },
-	{ "UWorld::BeginPlay", 1168, 5 },
-	{ "UWorld::CleanupWorld", 1173, 5 },
-	{ "UWorld::CreateWorld", 1178, 5 },
-	{ "UWorld::DestroyActor", 1183, 5 },
-	{ "UWorld::EndPlay", 1188, 5 },
-	{ "UWorld::GetFirstPlayerController", 1193, 5 },
-	{ "UWorld::GetSubsystem<UCrEntityGridSubsystem>", 1198, 5 },
-	{ "UWorld::GetSubsystem<UMassEntitySubsystem>", 1203, 5 },
-	{ "UWorld::InitWorld", 1208, 5 },
-	{ "UWorld::IsVisibilityRequestPending", 1213, 5 },
-	{ "UWorld::UpdateWorldComponents", 1218, 5 },
+	{ "UStruct::DestroyStruct", 1123, 1 },
+	{ "UStruct::InitializeStruct", 1124, 1 },
+	{ "UTexture2D::CreateTransient", 1125, 5 },
+	{ "UTexture2D::GetNumMips", 1130, 5 },
+	{ "UTexture2D::GetNumMipsAllowed", 1135, 5 },
+	{ "UTexture2D::GetNumResidentMips", 1140, 5 },
+	{ "UTexture2D::StreamIn", 1145, 5 },
+	{ "UTexture::GetResource", 1150, 5 },
+	{ "UTextureRenderTarget2D::GameThread_GetRenderTargetResource", 1155, 5 },
+	{ "UTextureRenderTarget2D::InitCustomFormat", 1160, 5 },
+	{ "UWidgetBlueprintLibrary::GetBrushResourceAsTexture2D", 1165, 5 },
+	{ "UWorld::BeginPlay", 1170, 5 },
+	{ "UWorld::CleanupWorld", 1175, 5 },
+	{ "UWorld::CreateWorld", 1180, 5 },
+	{ "UWorld::DestroyActor", 1185, 5 },
+	{ "UWorld::EndPlay", 1190, 5 },
+	{ "UWorld::GetFirstPlayerController", 1195, 5 },
+	{ "UWorld::GetSubsystem<UCrEntityGridSubsystem>", 1200, 5 },
+	{ "UWorld::GetSubsystem<UMassEntitySubsystem>", 1205, 5 },
+	{ "UWorld::InitWorld", 1210, 5 },
+	{ "UWorld::IsVisibilityRequestPending", 1215, 5 },
+	{ "UWorld::UpdateWorldComponents", 1220, 5 },
 }};
 
 inline constexpr std::array<Index, 610> kFields = {{

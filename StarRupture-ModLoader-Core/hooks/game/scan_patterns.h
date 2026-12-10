@@ -711,6 +711,15 @@ namespace ScanPatterns
 		"48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 83 79 38 00 49 8B D8 48 8B FA";
 #endif
 
+	// UStruct::InitializeStruct(void* Dest, int32 ArrayDim) and DestroyStruct, same
+	// arguments. Virtual, and UFunction overrides neither; the engine runs every
+	// member's constructor or destructor over a parameter block. The same bytes on
+	// client and server.
+	inline constexpr auto UStruct_InitializeStruct =
+		"40 53 41 54 41 55 41 56 41 57 48 83 EC 30 45 8B F8 4C 8B E2 48 8B D9 48 85 D2 75 26 4C 8D 0D ?? ?? ?? ?? 41 B8 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 02 90 CC 0F BF 4B 5C 33 D2 44 8B 6B 58 41 FF CD 44 03 E9 F7 D9 44 23 E9 49 8B CC 4D 63 F5 4D 8B C6 E8 ?? ?? ?? ?? 48 8B 5B 70 48 85 DB 0F 84 ?? ?? ?? ?? 48 89 6C 24 60 33 D2 48 89 74 24 68 48 89 7C 24 70 8B 43 30 0F AF 43 34 03 43 44 41 3B C5";
+	inline constexpr auto UStruct_DestroyStruct =
+		"48 89 54 24 10 53 41 54 41 55 41 57 48 83 EC 38 44 0F BF 49 5C 45 32 FF 48 8B 99 80 00 00 00 45 8B E8 45 8D 61 FF 41 F7 D9 44 03 61 58 45 23 E1 48 85 DB 0F 84 ?? ?? ?? ?? 48 89 6C 24 60 48 B8 00 00 00 00 10 00 00 00 48 89 74 24 70 48 89 7C 24 78 4C 89 74 24 30 45 84 FF 0F 85 ?? ?? ?? ??";
+
 	// -----------------------------------------------------------------------
 	// Preflight registry
 	//
@@ -1106,6 +1115,11 @@ namespace ScanPatterns
 
 		// Optional: losing it only costs engine-command fallthrough in the -console window.
 		{ "UGameEngine::Exec",                         UGameEngine_Exec,                         false },
+
+		// Optional: losing either only makes engine-built parameter blocks
+		// (hooks->ParamBlocks) unavailable to plugins.
+		{ "UStruct::InitializeStruct",                 UStruct_InitializeStruct,                 false },
+		{ "UStruct::DestroyStruct",                    UStruct_DestroyStruct,                    false },
 
 		// Optional: losing any of these only makes runtime pak mounting
 		// (hooks->Pak) unavailable to plugins. Nothing the loader itself needs.

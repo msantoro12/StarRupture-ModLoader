@@ -314,16 +314,17 @@ namespace VersionMap
 #endif
 		}
 
-		// Whether a row of kBuiltCL was made on the exe this loader's own
-		// patterns were written for. On the server that is the table's exe, not
-		// a rebuilt one of the same CL.
+		// Whether a row was made on an exe this loader's own patterns were
+		// written for. On the client that is kBuiltCL. On the server it is the
+		// table's exe of any build its SDK was made for, not a rebuilt one of
+		// the same CL.
 		bool OnBuiltExe(const Candidate& row)
 		{
-			if (row.gameCL != kBuiltCL)
-				return false;
 #if defined(MODLOADER_CLIENT_BUILD)
-			return true;
+			return row.gameCL == kBuiltCL;
 #else
+			if (!IsSdkBuild(row.gameCL))
+				return false;
 			const MapData& table = BaselineMap();
 			return std::any_of(table.builds.begin(), table.builds.end(), [&](const MapBuild& b)
 			{

@@ -545,16 +545,15 @@ namespace LayoutCheck
 #include "layout_tables.h"
 #include "../hooks/game/version_map_built.h"
 
-#if defined(MODLOADER_SERVER_BUILD)
-// A server table may be newer than the SDK the loader is built from (one made
-// from the game's own PDB, tools/Update-LayoutTable-FromPdb.mjs), but the SDK's
-// own table must be listed.
+// A table may be newer than the SDK the loader is built from (a server one made
+// from the game's own PDB, tools/Update-LayoutTable-FromPdb.mjs, or a client one
+// made from a newer Game-SDK commit), but the SDK's own table must be listed.
 static_assert(LayoutCheck::HasTableFor(LayoutCheck::kTables, VersionMap::kBuiltCL)
         && LayoutCheck::kTables[std::size(LayoutCheck::kTables) - 1].cl >= VersionMap::kBuiltCL,
-    "no server layout table is for the SDK's game build, or the newest is older than it: regenerate it (tools/Update-LayoutTable.ps1 -Server) and list it in layout_tables.h");
-#else
-static_assert(LayoutCheck::kTables[std::size(LayoutCheck::kTables) - 1].cl == VersionMap::kBuiltCL,
-    "the newest layout table is for another game build than the SDK: regenerate it (tools/Update-LayoutTable.ps1) and list it in layout_tables.h");
+    "no layout table is for the SDK's game build, or the newest is older than it: regenerate it (tools/Update-LayoutTable.ps1) and list it in layout_tables.h");
+#if !defined(MODLOADER_SERVER_BUILD)
+static_assert(LayoutCheck::kClientFallbackCL == VersionMap::kBuiltCL,
+    "a client build with no table of its own takes the SDK's: set kClientFallbackCL in layout_tables.h");
 #endif
 
 namespace LayoutCheck
@@ -643,8 +642,8 @@ namespace LayoutCheck
             return false;
         }
 
-        // The table of the running build's own CL, else the newest.
-        const TableEntry& tableEntry = kTables[SelectTable(kTables, runningCL)];
+        // The table of the running build's own CL, else the fallback.
+        const TableEntry& tableEntry = TableFor(runningCL);
         const std::vector<TableClass> table = tableEntry.read();
 
         Search search;
@@ -702,7 +701,7 @@ namespace LayoutCheck
             tableEntry.cl, result.classes, result.checked, result.mismatched, result.missing, result.deferred,
             result.perBuild, static_cast<int>(result.notReflected.size()),
             search.walkMs, search.objects, search.types, totalMs,
-            runningCL, tableEntry.cl == runningCL ? L"" : L", no table of its own: the newest is used");
+            runningCL, tableEntry.cl == runningCL ? L"" : L", no table of its own");
 
         result.verdict = Decide(table, result);
         out = std::move(result);

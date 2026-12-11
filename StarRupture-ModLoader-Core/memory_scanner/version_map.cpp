@@ -588,7 +588,7 @@ namespace VersionMap
 		constexpr int kFirstMapInterface = 72;
 		const bool migrated = (built.mapFlags & PLUGIN_MAP_MIGRATED) != 0;
 		// The changed classes are the layout table of the running build (or the
-		// newest, the loader's SDK at kBuiltCL, when the build has none) against
+		// fallback, LayoutCheck::kFallbackCL, when the build has none) against
 		// the game. A plugin that names the build it runs on, when that is not kBuiltCL, was
 		// compiled against that build's layouts.
 		if (interfaceVersion >= kFirstMapInterface && built.declared && built.gameCL != 0

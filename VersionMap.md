@@ -74,15 +74,15 @@ client loader carries a layout table for CL-127004, CL-130045 and CL-131596, and
 for the running build's own CL, or CL-130045's when the build has none. A server build with none
 takes the newest.
 The client's built-in rows still list every build it has run on, CL-127004 included, so the same
-files run on both. On any other client build than CL-131596 the compiled offsets are not trusted, the
-Game-SDK globals are found by pattern, and a member that sits elsewhere is read from the version map or the
-game. In the loader's layout table that is `UCrEnviroWaveTimerSubsystem::TimerActor` (0x90 on CL-127004,
-0x98 from CL-128786) and `ACrCrafter::CraftComponent` (0x6D8 and 0x6E0). The start check leaves both out, so
-they do not count as a changed class. The server's built-in rows list CL-127004 only, plus the builds a
-downloaded server file adds; on every server build the fields and GWorld come from the version map or the
-game, and plugins run only when the layout check ran and GObjects and `FName::AppendString` were found.
-No SDK call jumps to a compiled address: an event wrapper finds its function in the object's class, and off
-the SDK's build an unfound `FName::AppendString` leaves names empty.
+files run on both. On every client and server build, CL-131596 included, the loader trusts no compiled
+offset of its own: the Game-SDK globals are found by pattern, its members are read from the version map or
+the game, and plugins run only when the layout check ran and GObjects and `FName::AppendString` were found.
+In the loader's layout table, two members sit elsewhere between builds:
+`UCrEnviroWaveTimerSubsystem::TimerActor` (0x90 on CL-127004, 0x98 from CL-128786) and
+`ACrCrafter::CraftComponent` (0x6D8 and 0x6E0). The start check leaves both out, so they do not count as a
+changed class. The server's built-in rows list CL-127004 only, plus the builds a downloaded server file adds.
+No SDK call jumps to a compiled address: an event wrapper finds its function in the object's class, and an
+unfound `FName::AppendString` leaves names empty.
 
 **Not version map data.** Some values a plugin needs are not in the version map on purpose.
 
@@ -160,7 +160,8 @@ where a row and the game disagree the game wins, and the disagreement is logged.
 when the row is the running build's own (a version map bug), and a debug line when the row is another
 build's, which is expected to differ (the latest row stands in for a build with none). A native
 offset (reflection does not describe it) comes from the running CL's row or the compiled offset
-on the build it was compiled for; a row carried forward from an older CL cannot be checked on
+on the build it was compiled for (not on a build the loader's SDK was made for when the layout check
+found the class, or one it derives from, changed there); a row carried forward from an older CL cannot be checked on
 this build, so the field is unresolved. `PLUGIN_FIELD_ANY_SIZE` (size 0) works for a native member
 too: the running build's own row serves the offset and its size comes back, so a plugin that only
 takes the member's address need not know the size; with no row for the running build it is refused.
@@ -360,9 +361,11 @@ in a tail from interface v72: `gameBuiltCL` (the build its Game-SDK came from,
   the plugin none, with a log line saying which). Otherwise the Plugins tab shows it as **Incompatible**, with "Needs an update to
   run on CL-...", and it still loads on its own build.
 - On its own built CL it is also not refused when the startup layout check finds changed classes, as long
-  as it declares that CL (interface 72 or later, `gameBuiltCL` set) and it is not the build the loader
-  itself was built against. Those classes come from the loader's
-  own SDK, and the plugin's SDK is the running build's. The loader takes the declared CL on the plugin's
+  as it declares that CL (interface 72 or later, `gameBuiltCL` set) and the loader's SDK was never made
+  for that build. It was made for CL-130045 and CL-131596 on a client, CL-127004 and CL-131596 on a
+  server. Each of those has a layout table of its own, so a changed class there means the game was rebuilt
+  under the same CL, and the plugin's compiled layouts are stale too. On any other build the changed classes
+  come from another build's layouts, and the plugin's SDK is the running build's. The loader takes the declared CL on the plugin's
   word and does not check its headers. A plugin that declares no build, or another one, is still
   refused then unless it sets `PLUGIN_MAP_MIGRATED`.
 - A v70 or v71 plugin has no tail and counts as built for `kLegacyPluginCL` (127004), the build
@@ -415,8 +418,8 @@ size requests it makes on the client.
 plugin through `GetSdkGlobals` when the version map serves the running server build (the same match on CL,
 time stamp and image size as above), GObjects has passed the loader's structural check after engine init,
 and `FName::AppendString` was found (GWorld too, on every server). On any other server
-exe the loader resolves none of them, the SDK keeps its compiled offsets (off the SDK's build, names come out
-empty) and `GetSdkGlobals` returns none. With no downloaded version map the server lists and runs on CL-127004 only.
+exe the loader resolves none of them, the SDK keeps its compiled offsets with names empty
+and `GetSdkGlobals` returns none. With no downloaded version map the server lists and runs on CL-127004 only.
 
 ## The dedicated server's downloaded version map
 
@@ -459,7 +462,7 @@ The file has the same format, the same Ed25519 signatures and the same trusted k
   neither has is refused. Where the running exe has rows but not one a plugin needs, the plugin gets
   its own pattern or row if it has one for that exe, and otherwise the loader refuses that request and logs
   it. For a native member with no row, the plugin's compiled offset is used only on a build number it was
-  built for. The fix is a newer file with the missing rows (or a newer loader); it is read at the next
+  built for, and on CL-127004 or CL-131596 not when the layout check found its class changed. The fix is a newer file with the missing rows (or a newer loader); it is read at the next
   start.
 - **Turning it off.** `[AutoUpdate] Enabled=0` in `modloader.ini` makes no request at start, so the start
   is not delayed. A file already cached is still read and applied; delete

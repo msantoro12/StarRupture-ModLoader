@@ -216,15 +216,15 @@ namespace VersionMap
 	// init thread, before any plugin loads.
 	void SetLayoutChanges(std::vector<std::string> classNames, std::vector<std::string> paths = {});
 
-	// Whether a plugin may run although classes changed. That list comes from
-	// the loader's own SDK (kBuiltCL) compared with the game, so a plugin that
-	// declares the build it was compiled for (interface 72 or later,
-	// gameBuiltCL set), on that same build as `running`, is admitted when that
-	// build is not kBuiltCL: its layouts are that build's, on the plugin's
-	// word. Otherwise only one that takes every game layout from the version
-	// map (interface 72 or later, PLUGIN_MAP_MIGRATED, and a declared game
-	// build) may. Any other keeps the layouts compiled in and would read the
-	// changed classes' old ones.
+	// Whether a plugin may run although classes changed. A plugin that declares
+	// the build it was compiled for (interface 72 or later, gameBuiltCL set), on
+	// that same build as `running`, is admitted when no SDK of the loader's was
+	// made for it (IsSdkBuild): the list then comes from another build's
+	// layouts, and the plugin's are the running build's, on its word. On an SDK
+	// build the list means the game was rebuilt. Otherwise only one that takes
+	// every game layout from the version map (interface 72 or later,
+	// PLUGIN_MAP_MIGRATED, and a declared game build) may. Any other keeps the
+	// layouts compiled in and would read the changed classes' old ones.
 	// Empty = admitted (also when nothing changed); else the reason.
 	std::string LayoutRefusal(const Exe& running, int interfaceVersion, const PluginGameBuild& built);
 

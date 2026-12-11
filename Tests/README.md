@@ -483,6 +483,10 @@ programs run `plugin_class_matrix.h`: every kind of released plugin (no tail, bu
 migrated or not, built for 130045) on a running 127004 and a running 130045. The loader made for
 127004 (v1.26.1's build) and the one made for 130045 must admit and turn away the same plugins.
 
+On a build the loader's SDK was made for (`kSdkCLs` in `version_map_built.h`), the programs also check that
+a changed class refuses what was compiled for that build, and that `GWorld` is required before plugins are
+handed the Game-SDK globals.
+
 ```
 msbuild Tests\VersionMapTests\VersionMapTests.vcxproj /p:Configuration="Client Release" /p:Platform=x64 /p:BuiltFor130045=true
 build\tests\plugin_class_tests.exe

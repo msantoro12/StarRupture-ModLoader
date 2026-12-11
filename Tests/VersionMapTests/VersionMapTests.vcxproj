@@ -124,7 +124,7 @@
   <!-- The Server configurations also read a signed server feed (server_map_tests.cpp), which they sign with a seeded key of their own and trust through the TEST key slot k1, so they define VMAP_TRUST_TEST_KEY as the feed tests do. -->
   <ItemDefinitionGroup Condition="$(Configuration.StartsWith('Server'))">
     <ClCompile>
-      <PreprocessorDefinitions>MODLOADER_SERVER_BUILD;VMAP_TRUST_TEST_KEY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>MODLOADER_SERVER_BUILD;VMAP_TRUST_TEST_KEY;MODLOADER_BUILT_CL=131596u;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Client Debug' Or '$(Configuration)'=='Server Debug'">

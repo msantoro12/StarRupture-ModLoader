@@ -234,13 +234,17 @@ namespace VersionMap
 	// Game-SDK globals are resolved and handed to plugins only where it does.
 	bool ServesExe(const Exe& running);
 
+	// Why plugins may not run on what the start of the loader proved, on every
+	// game build, the SDK's own included: the layout check has to have run, and
+	// the SDK has to be on the GObjects and FName::AppendString that were found.
+	// Empty = proven.
+	std::vector<std::string> UnprovenBoot(bool layoutRan, bool onResolvedGlobals);
+
 	// Whether the Game-SDK globals found on `running` may be handed to plugins
 	// (IPluginEngineEvents::GetSdkGlobals), as absolute addresses, 0 = not
 	// found. A plugin needs GObjects and FName::AppendString to set up its
-	// SDK; on any build other than kBuiltCL it also needs GWorld, because its
-	// SDK's own UWorld::GetWorld reads kBuiltCL's address, and on every server,
-	// where that address is another singleton's cache. Empty = hand them
-	// out; else what is missing, for the log.
+	// SDK, and GWorld, because no build's compiled address is trusted. Empty =
+	// hand them out; else what is missing, for the log.
 	std::string SdkGlobalsWithheld(const Exe& running, uintptr_t gobjects, uintptr_t appendString, uintptr_t gworld);
 
 	// Resolves `request` (the component's own pattern, kind and transforms)

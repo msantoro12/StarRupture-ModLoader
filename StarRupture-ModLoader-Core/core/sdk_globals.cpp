@@ -179,21 +179,18 @@ namespace SdkGlobals
 
     void ResolveAndApply()
     {
-        // No SDK call may jump to an address compiled for another game build.
-        // The resolved AppendString replaces the stand-in below; off the SDK's
-        // build, a miss keeps it.
+        // No SDK call may jump to a compiled address, on any build: the SDK's
+        // own CL can be rebuilt too. The resolved AppendString replaces the
+        // stand-in below; a miss keeps it.
         SDK::InSDKUtils::FindFunctionOverride = &FindEventFunction;
-        const bool onSdkBuild = VersionMap::RunningExe().cl == VersionMap::kBuiltCL;
-        if (!onSdkBuild)
-            SDK::FName::InitManually(reinterpret_cast<void*>(&AppendNoName));
+        SDK::FName::InitManually(reinterpret_cast<void*>(&AppendNoName));
 
         // The server's map holds the rows of the one exe it was measured on.
         // On any other the SDK keeps its Offsets:: values, as it did before
         // these were resolved on the server, and plugins are handed nothing.
         if (!VersionMap::ServesExe(VersionMap::RunningExe()))
         {
-            ModLoaderLogger::LogInfo(L"[SdkGlobals] The version map has no rows for this exe; the SDK keeps its built-in Offsets::%s",
-                onSdkBuild ? L"" : L", with names empty");
+            ModLoaderLogger::LogInfo(L"[SdkGlobals] The version map has no rows for this exe; the SDK keeps its built-in Offsets::, with names empty");
             return;
         }
 
@@ -244,7 +241,7 @@ namespace SdkGlobals
 
         ModLoaderLogger::LogInfo(L"[SdkGlobals] SDK uses the %s GObjects and the %s FName::AppendString",
             g_gObjectsOverridden ? L"resolved" : L"built-in",
-            appendString.address ? L"resolved" : onSdkBuild ? L"built-in" : L"stand-in");
+            appendString.address ? L"resolved" : L"stand-in");
     }
 
     bool VerifyGObjects()
@@ -318,16 +315,10 @@ namespace SdkGlobals
         return globals;
     }
 
-    // The engine's GWorld global: Offsets::GWorld on the SDK's build, else the
-    // one ResolveAndApply found (null when none). GetWorld's fallback.
-    // A server always takes the found one: in its SDK headers Offsets::GWorld
-    // is a world pointer that another singleton caches.
+    // The engine's GWorld global that ResolveAndApply found (null when none),
+    // never Offsets::GWorld. GetWorld's fallback.
     static SDK::UWorld* GetGWorld()
     {
-#if !defined(MODLOADER_SERVER_BUILD)
-        if (VersionMap::RunningExe().cl == VersionMap::kBuiltCL)
-            return SDK::UWorld::GetWorld();
-#endif
         return g_gWorld ? *reinterpret_cast<SDK::UWorld**>(g_gWorld) : nullptr;
     }
 }
@@ -432,22 +423,10 @@ namespace SdkGlobals
                 g_fieldOffsets[id].store(value.offset, std::memory_order_release);
                 continue;
             }
-            // No server exe has the compiled offsets to fall back on.
-#if defined(MODLOADER_SERVER_BUILD)
-            constexpr bool onSdkBuild = false;
-#else
-            const bool onSdkBuild = running.cl == VersionMap::kBuiltCL;
-#endif
-            if (!onSdkBuild)
-            {
-                // SelectField has logged it; GetWorld keeps to GWorld.
-                if (id < kMappedFieldCount)
-                    unresolved.push_back(std::string(spec.key) + ": " + error);
-                continue;
-            }
-            ModLoaderLogger::LogWarn(L"[Map] ModLoader: %S: the SDK's compiled offset 0x%X, on the build it was made for",
-                spec.key, spec.compiled);
-            g_fieldOffsets[id].store(spec.compiled, std::memory_order_release);
+            // SelectField has logged it. No compiled offset stands in, on any
+            // build; GetWorld keeps to GWorld without the viewport's two.
+            if (id < kMappedFieldCount)
+                unresolved.push_back(std::string(spec.key) + ": " + error);
         }
         return unresolved;
     }
@@ -481,7 +460,7 @@ namespace SdkGlobals
 
     bool NamesAvailable()
     {
-        return g_appendStringApplied || VersionMap::RunningExe().cl == VersionMap::kBuiltCL;
+        return g_appendStringApplied;
     }
 
     SDK::UWorld* GetWorld()
@@ -492,8 +471,7 @@ namespace SdkGlobals
         if (!NamesAvailable())
             return nullptr;
 
-        // Both members resolved (or, on the SDK's build, the compiled ones)
-        // and an engine with a viewport: that viewport's world, null included.
+        // Both members resolved and an engine with a viewport: that viewport's world, null included.
         // Anything short of that is the GWorld global, as before. The offsets
         // are tested first: they are set only once the layout check has
         // verified GObjects, which GetEngine walks.

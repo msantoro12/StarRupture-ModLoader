@@ -481,15 +481,14 @@ DWORD WINAPI MainInitThreadProc(LPVOID)
     // off only what reads the changed classes (SwitchOffChangedLayoutUsers on
     // the client, ApplyChangedLayouts on the server).
     //
-    // On a build other than the SDK's own, plugins run only on what was
-    // checked: a check that could not run, or an SDK still on its built-in
-    // Offsets:: for GObjects or FName::AppendString, switches them off too. A
-    // server always has to pass both.
+    // Plugins run only on what was checked, on every build: a check that could
+    // not run, or an SDK not on the GObjects and FName::AppendString that were
+    // found, switches them off too.
     // On the client, what the check found stays in every report below, also
     // when a later step switches the plugins off after only some features went
     // off; the server has only the log, where each changed class is already.
     LayoutCheck::Result layout;
-    // Whether the check ran: on a build other than the SDK's own, it has to have.
+    // Whether the check ran: it has to have.
     bool layoutRan = false;
     {
         // Read once: the same answer decides whether the check runs and which
@@ -523,18 +522,13 @@ DWORD WINAPI MainInitThreadProc(LPVOID)
         }
 
 #ifdef MODLOADER_CLIENT_BUILD
-        if (VersionMap::RunningExe().cl != VersionMap::kBuiltCL)
+        const std::vector<std::string> unproven = VersionMap::UnprovenBoot(layoutRan, SdkGlobals::SdkOnResolvedGlobals());
+        if (!unproven.empty())
         {
             LayoutCheck::Result unchecked = layout;
-            if (!layoutRan)
-                unchecked.lines.push_back("The layout check did not run, and this is not the build the SDK was made for");
-            if (!SdkGlobals::SdkOnResolvedGlobals())
-                unchecked.lines.push_back("GObjects or FName::AppendString was not found on this build");
-            if (unchecked.lines.size() > layout.lines.size())
-            {
-                EnterLayoutSafeOff(unchecked, StartupWait::ClassifySafeOff(engineInitSeen, engineWaitTimedOut));
-                return 0;
-            }
+            unchecked.lines.insert(unchecked.lines.end(), unproven.begin(), unproven.end());
+            EnterLayoutSafeOff(unchecked, StartupWait::ClassifySafeOff(engineInitSeen, engineWaitTimedOut));
+            return 0;
         }
 #endif
     }
@@ -543,8 +537,8 @@ DWORD WINAPI MainInitThreadProc(LPVOID)
     // dedicated server as on the client.
     VersionMap::SetLiveFieldSource(LayoutCheck::LiveFieldOf);
 #ifdef MODLOADER_CLIENT_BUILD
-    // The loader's own fields are resolved from it. On a build other than the
-    // SDK's own, one that does not resolve switches plugins off.
+    // The loader's own fields are resolved from it. One that does not resolve
+    // switches plugins off.
     {
         const std::vector<std::string> failures = SdkGlobals::ResolveFields();
         if (!failures.empty())
@@ -557,14 +551,12 @@ DWORD WINAPI MainInitThreadProc(LPVOID)
     }
 #else
     // The loader's fields come from the game and the map, and plugins run only
-    // when they and the globals were found and the layout was checked: the
-    // rule the client has for a build other than the SDK's own, on every server.
+    // when they and the globals were found and the layout was checked, as on
+    // the client.
     {
         std::vector<std::string> unresolved = SdkGlobals::ResolveFields();
-        if (!layoutRan)
-            unresolved.push_back("The layout check did not run on this server");
-        if (!SdkGlobals::SdkOnResolvedGlobals())
-            unresolved.push_back("GObjects or FName::AppendString was not found on this build");
+        const std::vector<std::string> unproven = VersionMap::UnprovenBoot(layoutRan, SdkGlobals::SdkOnResolvedGlobals());
+        unresolved.insert(unresolved.end(), unproven.begin(), unproven.end());
         if (!unresolved.empty())
         {
             EnterServerSafeOff(unresolved, L"This server game build is not fully known");

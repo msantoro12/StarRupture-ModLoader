@@ -499,10 +499,28 @@ int main()
 		VersionMap::SetActiveMap(nullptr);
 	}
 
+	// A rebuild of a server build the loader's SDK was made for, with a changed class, refuses what was compiled for it.
+	{
+		PluginInfo info = { "T", "1", "t", "t", 72, PLUGIN_TARGET_SERVER };
+		VersionMap::SetLayoutChanges({ "ACrX", "/Script/Chimera.ACrX" });
+		for (const uint32_t sdk : { 127004u, 131596u })
+		{
+			info.gameBuiltCL = sdk;
+			Check(VersionMap::LayoutRefusal(VersionMap::Exe{ sdk, 0, 0 }, 72, VersionMap::ReadPluginGameBuild(info)).find("PLUGIN_MAP_MIGRATED") != std::string::npos,
+				"layout: a rebuilt server SDK build with a changed class refuses a plugin declaring it");
+		}
+		info.gameBuiltCL = 128786;
+		Check(VersionMap::LayoutRefusal(VersionMap::Exe{ 128786, 0, 0 }, 72, VersionMap::ReadPluginGameBuild(info)).empty(),
+			"layout: on another build a plugin declaring it is admitted");
+		VersionMap::SetLayoutChanges({});
+	}
+
 	// What plugins are handed on the server: GObjects, FName::AppendString and GWorld, on every build.
 	{
 		Check(VersionMap::SdkGlobalsWithheld(kServer, 0x1000, 0x2000, 0x3000).empty(), "globals: all four found on the server exe, handed out");
 		Check(VersionMap::SdkGlobalsWithheld(kServer, 0x1000, 0x2000, 0).find("GWorld") != std::string::npos, "globals: GWorld missing on the server exe, withheld");
+		Check(VersionMap::SdkGlobalsWithheld(VersionMap::Exe{ VersionMap::kBuiltCL, 0, 0 }, 0x1000, 0x2000, 0).find("GWorld") != std::string::npos,
+			"globals: GWorld missing on the server SDK's own build, withheld");
 		Check(VersionMap::SdkGlobalsWithheld(kServer, 0, 0x2000, 0x3000).find("GObjects") != std::string::npos, "globals: GObjects missing on the server exe, withheld");
 		Check(VersionMap::SdkGlobalsWithheld(kServer, 0x1000, 0, 0x3000).find("FName::AppendString") != std::string::npos, "globals: FName::AppendString missing on the server exe, withheld");
 		Check(VersionMap::SdkGlobalsWithheld(kOtherCL, 0x1000, 0x2000, 0x3000).empty(), "globals: all found on another server CL, handed out");

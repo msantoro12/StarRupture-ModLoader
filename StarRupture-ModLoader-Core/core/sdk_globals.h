@@ -36,11 +36,10 @@ namespace SdkGlobals
 {
     // Resolves all four. GObjects and FName::AppendString are each handed to
     // the SDK (InitManually) when their own pattern resolves, and logged
-    // against Offsets::. A miss keeps GObjects on Offsets::, and AppendString
-    // too on the SDK's own build; on any other build an unfound AppendString
-    // leaves names empty, so nothing jumps to a compiled address. For the same
-    // reason the SDK's event wrappers find their UFunction in the object's
-    // class, on every build. GNames and GWorld are logged only -- the SDK has
+    // against Offsets::. A miss keeps GObjects on Offsets::; an unfound
+    // AppendString leaves names empty on every build, so nothing jumps to a
+    // compiled address. For the same reason the SDK's event wrappers find
+    // their UFunction in the object's class, on every build. GNames and GWorld are logged only -- the SDK has
     // no run-time entry point the loader needs for either, and its Offsets::
     // values for them are not the engine globals. On an exe
     // VersionMap::ServesExe refuses nothing is resolved.
@@ -88,23 +87,21 @@ namespace SdkGlobals
     // played. Both are kept by the game's world context, so on travel they go
     // null together.
     //
-    // The two members are per-build fields (below): compiled on
-    // VersionMap::kBuiltCL, read from the game's reflection on any other
-    // build. GWorld only while there is no engine or no viewport (before the
-    // engine is up; a dedicated server has no viewport), or when a member
-    // did not resolve: Offsets::GWorld on kBuiltCL, else the GWorld that
-    // ResolveAndApply found (null when none). A server takes the found one on
-    // every build. Always null while NamesAvailable() is false.
+    // The two members are per-build fields (below). GWorld only while there is
+    // no engine or no viewport (before the engine is up; a dedicated server
+    // has no viewport), or when a member did not resolve: the GWorld that
+    // ResolveAndApply found (null when none), never Offsets::GWorld. Always
+    // null while NamesAvailable() is false.
     SDK::UWorld* GetWorld();
 
-    // False off the SDK's build when FName::AppendString was not found: every
+    // False when FName::AppendString was not found: every
     // name reads empty, so an SDK call that looks something up by name fails.
     bool NamesAvailable();
 
     // True when the SDK walks objects and names through the GObjects and
     // FName::AppendString that ResolveAndApply found (and VerifyGObjects
-    // kept), not through Offsets::. Offsets:: holds only on the SDK's own
-    // build, so on any other build plugins must not run without this.
+    // kept), not through Offsets::. No build's Offsets:: is trusted, so
+    // plugins must not run without this.
     bool SdkOnResolvedGlobals();
 
     // ---- Members the loader reads, resolved per build ---------------------
@@ -118,10 +115,7 @@ namespace SdkGlobals
 
     // Resolves them, once, on the init thread after the layout check and
     // before any plugin loads. Returns "key: reason" for each one that did
-    // not resolve. On VersionMap::kBuiltCL a member that does not resolve
-    // keeps the SDK's compiled offset (logged), so only another build can
-    // return any. The server build never takes a compiled offset: on any build
-    // a member that does not resolve is returned.
+    // not resolve. No build takes the SDK's compiled offset instead.
     std::vector<std::string> ResolveFields();
 
     // True for a member ResolveFields resolves, and for one only plugins read

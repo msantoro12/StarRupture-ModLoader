@@ -1722,12 +1722,17 @@ int main()
 			"field: a base class's change refuses a derived class's built offset");
 		Check(Field("AOther::Plain", "AOther", "Plain", PLUGIN_FIELD_NATIVE, 4, {}, v, e, built) && v.offset == 0,
 			"field: a class with another base is still unaffected");
-		// The list is the loader's SDK (127004) against the game, so a plugin whose SDK is the running
-		// build (not 127004) keeps its built offset; one built for another build gets no offset as before.
-		const VersionMap::Exe other{ 130045, 0, 0 };
+		// On a build no SDK of the loader's was made for, the list compares another build's layouts, so a
+		// plugin whose SDK is the running build keeps its built offset; one built for another gets none as before.
+		const VersionMap::Exe other{ 129402, 0, 0 };
 		VersionMap::SetLayoutChanges({ "ATest", "/Script/Mod.ATest" });
-		Check(Field("ATest::Plain", "ATest", "Plain", PLUGIN_FIELD_NATIVE, 4, {}, v, e, other, nullptr, 130045) && v.offset == 0,
+		Check(Field("ATest::Plain", "ATest", "Plain", PLUGIN_FIELD_NATIVE, 4, {}, v, e, other, nullptr, 129402) && v.offset == 0,
 			"field: a changed class's built offset is kept for a plugin whose SDK is the running build");
+		// The builds the loader's SDK pins were made for have their own table: a change there is a rebuilt game.
+		for (const uint32_t sdk : { 130045u, 131596u })
+			Check(!Field("ATest::Plain", "ATest", "Plain", PLUGIN_FIELD_NATIVE, 4, {}, v, e, VersionMap::Exe{ sdk, 0, 0 }, nullptr, sdk)
+				&& e.find("the layout check found ATest") != std::string::npos,
+				"field: a changed class's built offset is refused on a rebuild of an SDK build");
 		Check(!Field("ATest::Plain", "ATest", "Plain", PLUGIN_FIELD_NATIVE, 4, {}, v, e, other, nullptr, 127004)
 			&& e.find("a native member has no other source") != std::string::npos,
 			"field: a plugin built for another build than the running one still gets no built offset");
@@ -2103,9 +2108,12 @@ int main()
 		Check(layoutRefusal(72, 0, kM).find("names no game build") != std::string::npos, "layout: MIGRATED with no build is refused");
 		Check(layoutRefusal(72, 127004, kM).empty(), "layout: a MIGRATED plugin with a build is admitted");
 		// A plugin that declares the running build, without the flag: its compiled layouts are that build's.
-		Check(layoutRefusalOn(130045, 72, 130045, 0).empty() && layoutRefusalOn(130045, 78, 130045, 0).empty(),
+		Check(layoutRefusalOn(129402, 72, 129402, 0).empty() && layoutRefusalOn(129402, 78, 129402, 0).empty(),
 			"layout: a plugin declaring the running build is admitted without the flag");
 		Check(layoutRefusalOn(130045, 72, 130045, kM).empty(), "layout: declaring the running build and MIGRATED is admitted");
+		Check(layoutRefusalOn(130045, 72, 130045, 0).find("PLUGIN_MAP_MIGRATED") != std::string::npos
+			&& layoutRefusalOn(131596, 78, 131596, 0).find("PLUGIN_MAP_MIGRATED") != std::string::npos,
+			"layout: a rebuilt SDK build with a changed class refuses a plugin declaring it");
 		Check(layoutRefusalOn(130045, 72, 128786, 0).find("PLUGIN_MAP_MIGRATED") != std::string::npos,
 			"layout: a plugin declaring another build than the running one is still refused");
 		Check(layoutRefusalOn(130045, 72, 128786, kM).empty(), "layout: another declared build with MIGRATED is admitted, as before");
@@ -2119,6 +2127,15 @@ int main()
 		Check(layoutRefusalOn(130045, 72, 0, kM).find("names no game build") != std::string::npos, "layout: MIGRATED with no build is still refused");
 		VersionMap::SetLayoutChanges({});
 		Check(layoutRefusal(72, 127004, 0).empty(), "layout: cleared, admitted again");
+
+		// No build's compiled addresses are trusted, the SDK's own included.
+		const VersionMap::Exe ownBuild{ VersionMap::kBuiltCL, 0, 0 };
+		Check(VersionMap::SdkGlobalsWithheld(ownBuild, 0x1000, 0x2000, 0).find("GWorld") != std::string::npos,
+			"globals: GWorld missing on the SDK's own build, withheld");
+		Check(VersionMap::SdkGlobalsWithheld(ownBuild, 0x1000, 0x2000, 0x3000).empty(), "globals: all found, handed out");
+		Check(VersionMap::UnprovenBoot(true, true).empty(), "boot: checked and on the found globals, plugins run");
+		Check(VersionMap::UnprovenBoot(false, true).size() == 1 && VersionMap::UnprovenBoot(true, false).size() == 1
+			&& VersionMap::UnprovenBoot(false, false).size() == 2, "boot: each unproven thing is named");
 		Check(layoutRefusalOn(130045, 72, 130045, 0).empty() && layoutRefusalOn(130045, 72, 128786, 0).empty(), "layout: nothing changed, nothing refused, declared or not");
 
 		// A zero tail: judged as built on 127004, so refused on 128786; with the flag, refused everywhere.

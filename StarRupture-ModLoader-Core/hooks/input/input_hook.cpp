@@ -75,11 +75,11 @@ namespace Hooks::InputHook
     // Keys (FName indices) whose Pressed event was handed to the game.
     static InputArbitration::PressesSeenByGame   s_pressesSeen;
 
-    // FName::ToString calls the game's FName::AppendString: the SDK's own
-    // address on the build it was made for, the resolved one elsewhere.
+    // FName::ToString calls the game's FName::AppendString, at the resolved
+    // address only.
     static bool FNameTextAvailable()
     {
-        return VersionMap::RunningExe().cl == VersionMap::kBuiltCL || SdkGlobals::SdkOnResolvedGlobals();
+        return SdkGlobals::SdkOnResolvedGlobals();
     }
 
     static EModKey KeyForFName(uint32_t fnameIdx, uint32_t fnameNumber)

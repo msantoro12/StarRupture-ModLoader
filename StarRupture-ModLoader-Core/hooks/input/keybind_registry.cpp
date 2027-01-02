@@ -780,7 +780,8 @@ namespace Hooks::Input
 		if (callbacks > 1)
 		{
 			ModLoaderLogger::LogWarn(L"[KeybindRegistry] Plugin '%S' has %d keys on %S, so the loader cannot tell "
-			                         L"which one moved to %S; it left them as they are. Reload the plugin to apply it.",
+			                         L"which one moved to %S; it left them as they are. The new key is saved: "
+			                         L"a plugin that binds its key again when the setting changes uses it at once, any other after the plugin is reloaded.",
 			                         pluginName ? pluginName : "?", callbacks, oldCombo, newCombo);
 			return KeybindUpdate::Ambiguous;
 		}

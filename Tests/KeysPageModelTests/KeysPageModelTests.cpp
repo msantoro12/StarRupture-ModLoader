@@ -891,6 +891,94 @@ int main()
         Check(BuildRows({}, {}, {}, ModeTable(), { { "Jump", "", "" } }).empty(), "a game key with no key set is left out");
     }
 
+    std::printf("-- the warning before a key is saved (Config tab, Keys tab and Settings tab all ask this) --\n");
+    {
+        auto indexOf = [](const std::vector<KeyRow>& rows, const char* mod, const char* settingKey)
+        {
+            for (size_t i = 0; i < rows.size(); ++i)
+                if (rows[i].mod == mod && rows[i].settingKey == settingKey)
+                    return i;
+            return rows.size();
+        };
+        auto has = [](const std::vector<std::string>& lines, const char* mod)
+        {
+            return std::any_of(lines.begin(), lines.end(), [&](const std::string& l) { return l.rfind(mod, 0) == 0; });
+        };
+
+        // One mod, two always-on keys (a full window key and a search key).
+        {
+            std::vector<Registration> regs = { Reg("F", "Codex", 1), Reg("N", "Codex", 2) };
+            std::vector<SettingRow> sets = { Setting("Codex", "Keys", "OpenFull", "F", "Opens the full window"),
+                                             Setting("Codex", "Keys", "Search", "N", "Focuses the search box") };
+            std::vector<KeyRow> rows = BuildRows(regs, sets, {});
+            const size_t full = indexOf(rows, "Codex", "OpenFull");
+            const std::vector<std::string> toN = WouldClashWith(rows, full, "N");
+            Check(toN.size() == 1 && has(toN, "Codex: Focuses the search box"), "two actions of one mod on one key warn, naming the other action");
+            Check(WouldClashWith(rows, full, "G").empty(), "the same mod on a free key does not warn");
+            Check(WouldClashWith(rows, full, "F").empty(), "the row's own key does not warn against itself");
+            Check(rows[full].combo == "F" && rows[full].normalized == "f", "asking does not change the row: cancel leaves the old key");
+        }
+
+        // Another mod, and the loader's own keys.
+        {
+            std::vector<Registration> regs = { Reg("F7", "PluginA", 1), Reg("F8", "PluginB", 2), Reg("F2", "", 3) };
+            std::vector<SettingRow> sets = { Setting("PluginA", "Keys", "Open", "F7", "Opens A"),
+                                             Setting("PluginB", "Keys", "Open", "F8", "Opens B"),
+                                             Setting(kLoaderModName, "UI", "OpenKey", "F2", "Opens the window") };
+            std::vector<KeyRow> rows = BuildRows(regs, sets, {});
+            const size_t b = indexOf(rows, "PluginB", "Open");
+            const size_t loader = indexOf(rows, kLoaderModName, "OpenKey");
+            Check(has(WouldClashWith(rows, b, "F7"), "PluginA: Opens A"), "another mod's key warns");
+            Check(has(WouldClashWith(rows, b, "F2"), kLoaderModName), "a plugin key onto a loader key warns");
+            Check(has(WouldClashWith(rows, loader, "F8"), "PluginB: Opens B"), "a loader key onto a plugin key warns");
+            Check(WouldClashWith(rows, b, "F9").empty() && WouldClashWith(rows, loader, "F9").empty(), "a free key does not warn");
+        }
+
+        // A setting whose key is not registered now has no row: it is checked all the same.
+        {
+            std::vector<Registration> regs = { Reg("F7", "PluginA", 1) };
+            std::vector<SettingRow> sets = { Setting("PluginA", "Keys", "Open", "F7", "Opens A"),
+                                             Setting("PluginA", "Keys", "Spare", "", "A spare action"),
+                                             Setting(kLoaderModName, "UI", "Console", "", "Opens the console") };
+            std::vector<KeyRow> rows = BuildRows(regs, sets, {});
+            const KeyRow spare = RowForSetting(sets[1]);
+            Check(spare.fromSetting && spare.settingKey == "Spare" && spare.regId == 0 && !spare.loaderOwned, "a setting with no row gets a stand-in row");
+            Check(has(WouldClashWithRow(rows, spare, rows.size(), "F7"), "PluginA: Opens A"), "an unbound setting set to a key in use warns (same mod)");
+            Check(WouldClashWithRow(rows, spare, rows.size(), "F9").empty(), "an unbound setting set to a free key does not warn");
+            const KeyRow console = RowForSetting(sets[2]);
+            Check(console.loaderOwned && has(WouldClashWithRow(rows, console, rows.size(), "F7"), "PluginA: Opens A"), "an unbound loader key warns too");
+        }
+
+        // The game's keys count like any other owner.
+        {
+            std::vector<Registration> regs = { Reg("F8", "PluginA", 1) };
+            std::vector<SettingRow> sets = { Setting("PluginA", "Keys", "Open", "F8", "Opens A") };
+            std::vector<KeyRow> rows = BuildRows(regs, sets, {}, ModeTable(), { { "Jump", "Space", "On foot" } });
+            const std::vector<std::string> toSpace = WouldClashWith(rows, indexOf(rows, "PluginA", "Open"), "Space");
+            Check(toSpace.size() == 1 && toSpace[0] == "In game: Jump (On foot)", "a plugin key onto a game key warns, naming the game action");
+        }
+
+        // Overlaps the page treats as harmless do not warn.
+        {
+            std::vector<KeyRow> rows;
+            rows.push_back(Row("F7", "PluginA", 1));
+            rows.back().modes.push_back({ "a.one", "One", "One", "PluginA", true, true, false });
+            rows.push_back(Row("F8", "PluginA", 2));
+            rows.back().fromSetting = true;
+            rows.back().modes.push_back({ "a.two", "Two", "Two", "PluginA", true, true, false });
+            Check(WouldClashWith(rows, 1, "F7").empty(), "two modes of one mod that cannot be on together do not warn");
+
+            std::vector<KeyRow> two = { Row("F7", "PluginB", 2), Row("F9", "PluginA", 1) };
+            two[1].fromSetting = true;
+            const std::vector<SharedKey> shared = { { "PluginA", "F7", "PluginB" } };
+            Check(WouldClashWith(two, 1, "F7", true, shared).empty(), "a key shared on purpose does not warn");
+            Check(WouldClashWith(two, 1, "F7", true).size() == 1, "the same keys warn when they are not shared on purpose");
+
+            const std::vector<KeyRow> games = BuildRows({}, {}, {}, ModeTable(), { { "Jump", "N", "On foot" }, { "Map", "N", "In a menu" } });
+            Check(MarkClashes(games) == std::vector<int>(games.size(), 0), "two game rows on one key do not warn");
+        }
+    }
+
     std::printf("%s (%d failure%s)\n", g_failures == 0 ? "PASS" : "FAIL", g_failures, g_failures == 1 ? "" : "s");
     return g_failures == 0 ? 0 : 1;
 }

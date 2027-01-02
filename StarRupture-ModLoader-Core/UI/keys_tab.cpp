@@ -41,6 +41,7 @@ namespace UI::KeysTab
             KeysPageModel::PageSummary summary;
             KeysPageModel::ModeTable   modes;
             std::vector<KeysPageModel::SharedKey> shared;
+            std::vector<KeysPageModel::SettingRow> settings;   // to describe a key that has no row
             std::string             wheelFooter;       // "" when nothing to say
             std::vector<std::string> takeoverFooters;  // one line per mod with a full takeover mode
             bool                    holdsBack = true;
@@ -81,6 +82,7 @@ namespace UI::KeysTab
             s.holdsBack = in.holdsBack;
             s.modes     = in.modes;
             s.shared    = in.shared;
+            s.settings  = in.settings;
             s.analysis  = KeysPageModel::Analyze(s.rows, in.holdsBack, in.shared);
             s.summary   = KeysPageModel::Summarize(s.rows, s.analysis);
             s.takeoverFooters = KeysPageModel::FullTakeoverFooters(in.modes, in.holdsBack);
@@ -138,37 +140,37 @@ namespace UI::KeysTab
             if (!s.wheelFooter.empty())
                 ImGui::TextDisabled("%s", s.wheelFooter.c_str());
         }
+    }
 
-        // The panel above the table while a rebind waits for an answer.
-        void DrawPending(RebindFn rebind, CommitFn commit)
+    // The panel above the table while a rebind waits for an answer.
+    void DrawPending(RebindFn rebind, CommitFn commit)
+    {
+        if (!s.pending.active)
+            return;
+        if (ImGui::BeginChild("##keys_pending", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY))
         {
-            if (!s.pending.active)
-                return;
-            if (ImGui::BeginChild("##keys_pending", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY))
+            ImGui::TextWrapped("%s for %s (%s) would clash with:", s.pending.combo.c_str(), s.pending.row.mod.c_str(),
+                               s.pending.row.description.empty() ? "no description" : s.pending.row.description.c_str());
+            ImGui::PushStyleColor(ImGuiCol_Text, kClashColor);
+            for (const std::string& line : s.pending.lines)
+                ImGui::BulletText("%s", line.c_str());
+            ImGui::PopStyleColor();
+            if (ImGui::Button("Use it anyway"))
             {
-                ImGui::TextWrapped("%s for %s (%s) would clash with:", s.pending.combo.c_str(), s.pending.row.mod.c_str(),
-                                   s.pending.row.description.empty() ? "no description" : s.pending.row.description.c_str());
-                ImGui::PushStyleColor(ImGuiCol_Text, kClashColor);
-                for (const std::string& line : s.pending.lines)
-                    ImGui::BulletText("%s", line.c_str());
-                ImGui::PopStyleColor();
-                if (ImGui::Button("Use it anyway"))
-                {
-                    commit(s.pending.row, s.pending.combo.c_str());
-                    s.pending.active = false;
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("Choose another key"))
-                {
-                    s.pending.active = false;
-                    rebind(s.pending.row);
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("Cancel"))
-                    s.pending.active = false;
+                commit(s.pending.row, s.pending.combo.c_str());
+                s.pending.active = false;
             }
-            ImGui::EndChild();
+            ImGui::SameLine();
+            if (ImGui::Button("Choose another key"))
+            {
+                s.pending.active = false;
+                rebind(s.pending.row);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel"))
+                s.pending.active = false;
         }
+        ImGui::EndChild();
     }
 
     void SetPreviewInput(const Input* input) { s_preview = input; s.dirty = true; }
@@ -198,21 +200,36 @@ namespace UI::KeysTab
         s.pending.active = false;   // a newer rebind replaces any older offer, so Use it anyway never writes a stale key
         if (!s.built || !section || !cfgKey || !mod || !combo)
             return true;   // nothing to compare with: save as before
+        // The setting's own row, or, when its key is not registered now, one made
+        // from the setting, so a key set for the first time is checked too.
+        size_t index = s.rows.size();
+        KeyRow moved;
         for (size_t i = 0; i < s.rows.size(); ++i)
         {
             const KeyRow& row = s.rows[i];
-            if (!row.fromSetting || row.settingSection != section || row.settingKey != cfgKey || row.mod != mod)
-                continue;
-            std::vector<std::string> lines = KeysPageModel::WouldClashWith(s.rows, i, combo, s.holdsBack, s.shared);
-            if (lines.empty())
-                return true;
-            s.pending.active = true;
-            s.pending.row    = row;
-            s.pending.combo  = combo;
-            s.pending.lines  = std::move(lines);
-            return false;
+            if (row.fromSetting && row.settingSection == section && row.settingKey == cfgKey && row.mod == mod)
+            {
+                index = i;
+                moved = row;
+                break;
+            }
         }
-        return true;
+        if (index == s.rows.size())
+        {
+            auto setting = std::find_if(s.settings.begin(), s.settings.end(), [&](const KeysPageModel::SettingRow& r)
+                                        { return r.section == section && r.key == cfgKey && r.mod == mod; });
+            if (setting == s.settings.end())
+                return true;
+            moved = KeysPageModel::RowForSetting(*setting);
+        }
+        std::vector<std::string> lines = KeysPageModel::WouldClashWithRow(s.rows, moved, index, combo, s.holdsBack, s.shared);
+        if (lines.empty())
+            return true;
+        s.pending.active = true;
+        s.pending.row    = std::move(moved);
+        s.pending.combo  = combo;
+        s.pending.lines  = std::move(lines);
+        return false;
     }
 
     void Refresh(uint64_t stamp, GatherFn gather)

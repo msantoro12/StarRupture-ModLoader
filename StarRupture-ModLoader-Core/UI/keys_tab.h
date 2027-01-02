@@ -54,11 +54,17 @@ namespace UI::KeysTab
     // started elsewhere (the Settings tab) is checked against current rows.
     void Refresh(uint64_t stamp, GatherFn gather);
 
-    // The rebind picker has a key for the Keys-tab row of this setting. True when
+    // The rebind picker has a key for this setting (a row of the Keys tab, or a
+    // setting with no row yet). True when
     // it clashes with nothing and the caller may save it. False when it would
     // clash: the tab then shows what with and asks (Use it anyway / Choose another
     // key / Cancel), and the caller saves nothing.
     bool OfferCombo(const char* section, const char* cfgKey, const char* mod, const char* combo);
+
+    // The panel that shows a held-back rebind and asks what to do. The Keys tab
+    // draws it; so do the Config and Settings tabs, so the prompt appears where
+    // the player set the key. Draws nothing when no rebind is waiting.
+    void DrawPending(RebindFn rebind, CommitFn commit);
 
     // For the UI preview: show this data instead of calling the gather
     // function, and start with this search text and "Clashes only" state.

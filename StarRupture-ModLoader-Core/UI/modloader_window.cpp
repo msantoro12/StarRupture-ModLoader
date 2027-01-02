@@ -110,9 +110,9 @@ namespace UI::ModLoaderWindow
         char pluginName[64]   = {};
         bool waitingForRelease = false;
         int  heldModifierVk    = 0;   // sided VK of a modifier held alone, 0 if none
-        bool checkClash        = false; // started from the Keys tab: ask it about clashes before saving
     };
     static RebindState s_rebind;
+    static bool        s_scrollToKeyOffer = false;   // a clash prompt was just raised: show the top of the tab it is on
 
     // The Browse tab's Disable or Uninstall prompt. Keyed by file name, not by
     // card position.
@@ -1253,7 +1253,6 @@ namespace UI::ModLoaderWindow
                 s_rebind.active            = true;
                 s_rebind.pendingOpen       = true; // OpenPopup deferred — called from outside the table
                 s_rebind.heldModifierVk    = 0;
-                s_rebind.checkClash        = false;
             }
             widgetHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal);
 
@@ -1483,20 +1482,34 @@ namespace UI::ModLoaderWindow
     // below, so "Ctrl+F5" and a plain "LeftShift" commit through the same code.
     static void CommitRebindCombo(const char* comboStr)
     {
-        // From the Keys tab or the Settings tab, a key that would clash is not
-        // saved here: the Keys tab shows what it clashes with and asks first.
-        if (s_rebind.checkClash)
-            UI::KeysTab::Refresh(KeysInputStamp(), &GatherKeysInput);
-        if (!s_rebind.checkClash ||
-            UI::KeysTab::OfferCombo(s_rebind.section, s_rebind.cfgKey, s_rebind.pluginName, comboStr))
+        // A key that would clash is not saved here: the tab the player is on shows
+        // what it clashes with and asks first (DrawKeyClashOffer), whichever tab set it.
+        UI::KeysTab::Refresh(KeysInputStamp(), &GatherKeysInput);
+        if (UI::KeysTab::OfferCombo(s_rebind.section, s_rebind.cfgKey, s_rebind.pluginName, comboStr))
             ApplyKeyChoice(s_rebind.pluginName, s_rebind.section, s_rebind.cfgKey, comboStr);
         else
-            s_activeTab = kTabKeys;
+            s_scrollToKeyOffer = s_activeTab != kTabKeys;
 
         s_rebind.active        = false;
         s_rebind.heldModifierVk = 0;
         Hooks::Input::EndKeybindCapture();
         ImGui::CloseCurrentPopup();
+    }
+
+    static void StartKeyRebind(const UI::KeysPageModel::KeyRow& row);
+    static void CommitKeyRebind(const UI::KeysPageModel::KeyRow& row, const char* combo);
+
+    // The prompt for a key that is already in use: the one panel of the Keys tab,
+    // drawn at the top of the Config and Settings tabs too, so it appears where the
+    // key was set.
+    static void DrawKeyClashOffer()
+    {
+        if (s_scrollToKeyOffer)
+        {
+            ImGui::SetScrollY(0.0f);
+            s_scrollToKeyOffer = false;
+        }
+        UI::KeysTab::DrawPending(&StartKeyRebind, &CommitKeyRebind);
     }
 
     static void RenderRebindModal()
@@ -1681,6 +1694,7 @@ namespace UI::ModLoaderWindow
 
         // Right panel: config editor
         ImGui::BeginChild("##cfg_editor", ImVec2(0, 0), false);
+        DrawKeyClashOffer();
 
         if (s_selectedPlugin < 0 || s_selectedPlugin >= count)
         {
@@ -2193,7 +2207,6 @@ namespace UI::ModLoaderWindow
         s_rebind.active            = true;
         s_rebind.pendingOpen       = true;
         s_rebind.heldModifierVk    = 0;
-        s_rebind.checkClash        = true;
     }
 
     // "Use it anyway" on a rebind the Keys tab held back for a clash.
@@ -2214,7 +2227,6 @@ namespace UI::ModLoaderWindow
         s_rebind.active            = true;
         s_rebind.pendingOpen       = true;
         s_rebind.heldModifierVk    = 0;
-        s_rebind.checkClash        = true;
     }
 
     static void RenderKeysTab()
@@ -2226,6 +2238,7 @@ namespace UI::ModLoaderWindow
     static void RenderGlobalSettingsTab()
     {
         RenderRebindModal();
+        DrawKeyClashOffer();
         ImGui::Spacing();
         ImGui::SeparatorText("HUD Overlays");
         ImGui::TextDisabled("The HUD box shows the lines below. Drag it to move it while this window is open.");

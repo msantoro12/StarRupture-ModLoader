@@ -1245,25 +1245,23 @@ namespace UI::KeysPageModel
         return false;
     }
 
-    // What the row at `index` would clash with if its key were `newCombo`, one
-    // line per clashing row: "Mod: what it does (when)". Judged as the page
-    // judges clashes (RelateRows), so a key held back or shared on purpose is
-    // not listed. Empty when nothing clashes or the combination is empty.
-    inline std::vector<std::string> WouldClashWith(const std::vector<KeyRow>& rows, size_t index, std::string_view newCombo,
-                                                   bool holdsBack = true,
-                                                   const std::vector<SharedKey>& shared = std::vector<SharedKey>())
+    // What `moved` would clash with if its key were `newCombo`, one line per
+    // clashing row: "Mod: what it does (when)". Judged as the page judges
+    // clashes (RelateRows), so a key held back or shared on purpose is not
+    // listed. `skip` is the index of the row `moved` comes from (rows.size()
+    // for none). Empty when nothing clashes or the combination is empty.
+    inline std::vector<std::string> WouldClashWithRow(const std::vector<KeyRow>& rows, KeyRow moved, size_t skip,
+                                                      std::string_view newCombo, bool holdsBack = true,
+                                                      const std::vector<SharedKey>& shared = std::vector<SharedKey>())
     {
         std::vector<std::string> out;
-        if (index >= rows.size())
-            return out;
-        KeyRow moved     = rows[index];
         moved.combo      = std::string(Detail::TrimSpaces(newCombo));
         moved.normalized = NormalizeCombo(newCombo);
         if (moved.normalized.empty())
             return out;
         for (size_t j = 0; j < rows.size(); ++j)
         {
-            if (j == index || (moved.regId != 0 && rows[j].regId == moved.regId))
+            if (j == skip || (moved.regId != 0 && rows[j].regId == moved.regId))
                 continue;
             if (RelateRows(moved, rows[j], shared, holdsBack).rel != Rel::Clash)
                 continue;
@@ -1271,5 +1269,30 @@ namespace UI::KeysPageModel
             AddOnce(out, rows[j].mod + ": " + (desc.empty() ? std::string("no description") : desc) + " (" + WhenText(rows[j]) + ")");
         }
         return out;
+    }
+
+    // The same for the row at `index`.
+    inline std::vector<std::string> WouldClashWith(const std::vector<KeyRow>& rows, size_t index, std::string_view newCombo,
+                                                   bool holdsBack = true,
+                                                   const std::vector<SharedKey>& shared = std::vector<SharedKey>())
+    {
+        if (index >= rows.size())
+            return std::vector<std::string>();
+        return WouldClashWithRow(rows, rows[index], index, newCombo, holdsBack, shared);
+    }
+
+    // A Keybind setting whose key is not registered now (no key set, or the
+    // plugin has not bound it) has no row on the page. This row stands in for it
+    // when a new key for it is checked: always on, no registration of its own.
+    inline KeyRow RowForSetting(const SettingRow& setting)
+    {
+        KeyRow row;
+        row.mod            = setting.mod;
+        row.loaderOwned    = setting.mod == kLoaderModName;
+        row.description    = setting.description;
+        row.fromSetting    = true;
+        row.settingSection = setting.section;
+        row.settingKey     = setting.key;
+        return row;
     }
 }

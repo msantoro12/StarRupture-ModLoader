@@ -53,7 +53,7 @@ namespace Hooks::Input::GameKeys
 		bool HasFlag(SDK::FProperty* property, SDK::EClassCastFlags flag)
 		{
 			return property && property->ClassPrivate
-				&& (static_cast<SDK::EClassCastFlags>(property->ClassPrivate->CastFlags) & flag) != SDK::EClassCastFlags::None;
+				&& (property->ClassPrivate->CastFlags & static_cast<uint64_t>(flag)) != 0;
 		}
 
 		// ---- The settings object

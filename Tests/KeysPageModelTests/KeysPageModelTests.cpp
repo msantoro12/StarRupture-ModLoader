@@ -1085,6 +1085,39 @@ int main()
         Check(!s.Due(5000), "nothing after the asks stop");
         s.Want(6000);
         Check(s.Due(6000), "a new ask refreshes at once");
+
+        // A key pick asks on every frame until it ends (any tab): reads go on about once a
+        // second for as long as it lasts, and the newest read is never older than that.
+        GK::Schedule pick;
+        int reads = 0;
+        uint64_t firstRead = 0, lastRead = 0, oldest = 0;
+        for (uint64_t t = 10000; t < 25000; t += 16)
+        {
+            pick.Want(t);
+            if (pick.Due(t))
+            {
+                ++reads;
+                if (!firstRead)
+                    firstRead = t;
+                lastRead = t;
+            }
+            if (lastRead && t - lastRead > oldest)
+                oldest = t - lastRead;
+        }
+        Check(reads >= 14 && reads <= 16, "a 15 second pick reads about once a second");
+        Check(oldest <= GK::Schedule::kIntervalMs + 16, "the snapshot a pick's check uses is at most an interval old");
+        Check(firstRead == 10000, "the first read comes with the first ask");
+
+        // A held-back key for a setting that is gone is dropped; a present one is kept.
+        const std::vector<SettingRow> live = { Setting("PluginA", "Keys", "Open", "F7", "Opens A"), Setting("Mod loader", "Keys", "Overlay", "F9", "Opens the window") };
+        KeyRow pendingRow = RowForSetting(live[0]);
+        Check(SettingStillExists(live, pendingRow), "a setting that is still there keeps its held-back key");
+        Check(SettingStillExists(live, RowForSetting(live[1])), "a loader key's setting counts too");
+        pendingRow.mod = "plugina";
+        Check(SettingStillExists(live, pendingRow), "the mod name is compared without case");
+        Check(!SettingStillExists({ live[1] }, RowForSetting(live[0])), "a plugin that was unloaded takes its held-back key with it");
+        pendingRow.settingKey = "Close";
+        Check(!SettingStillExists(live, pendingRow), "another key of the mod is not the same setting");
     }
 
     std::printf("%s (%d failure%s)\n", g_failures == 0 ? "PASS" : "FAIL", g_failures, g_failures == 1 ? "" : "s");

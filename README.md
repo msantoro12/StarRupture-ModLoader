@@ -282,7 +282,8 @@ Where a key can be changed from here, its line has **Rebind**. Before it saves, 
 key would clash with and lets you use it anyway, choose another key or cancel. The same message shows when you set
 a key in the Config tab and when you set one of the loader's own keys in Settings. It only warns, it never blocks.
 It covers another action of the same mod, another mod, the loader's keys and the game's keys. Keys that cannot be
-on at the same time, and keys shared on purpose, do not warn. Where a key cannot be changed
+on at the same time, and keys shared on purpose, do not warn, except against the game's keys: the loader does not
+know when the game uses a key, so a key on the same combination as one of them always warns. Where a key cannot be changed
 here, the line says **Fixed**, and hovering it says why.
 
 The game's own key bindings are listed too, as read-only rows marked **In game**: the game's name for the action,

@@ -84,6 +84,8 @@ namespace UI::KeysTab
             s.modes     = in.modes;
             s.shared    = in.shared;
             s.settings  = in.settings;
+            if (s.pending.active && !KeysPageModel::SettingStillExists(s.settings, s.pending.row))
+                s.pending.active = false;   // its plugin was unloaded while the prompt waited
             s.analysis  = KeysPageModel::Analyze(s.rows, in.holdsBack, in.shared);
             s.summary   = KeysPageModel::Summarize(s.rows, s.analysis);
             s.takeoverFooters = KeysPageModel::FullTakeoverFooters(in.modes, in.holdsBack);
@@ -173,6 +175,8 @@ namespace UI::KeysTab
         }
         ImGui::EndChild();
     }
+
+    bool HasPending() { return s.pending.active; }
 
     void SetPreviewInput(const Input* input) { s_preview = input; s.dirty = true; }
     const Input* GetPreviewInput() { return s_preview; }

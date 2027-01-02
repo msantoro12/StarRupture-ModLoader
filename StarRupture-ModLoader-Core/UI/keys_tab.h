@@ -66,6 +66,9 @@ namespace UI::KeysTab
     // the player set the key. Draws nothing when no rebind is waiting.
     void DrawPending(RebindFn rebind, CommitFn commit);
 
+    // True while a held-back rebind waits for an answer.
+    bool HasPending();
+
     // For the UI preview: show this data instead of calling the gather
     // function, and start with this search text and "Clashes only" state.
     void SetPreviewInput(const Input* input);

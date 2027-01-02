@@ -1295,4 +1295,14 @@ namespace UI::KeysPageModel
         row.settingKey     = setting.key;
         return row;
     }
+
+    // True when `row` is a key setting that is still among `settings`. A held-back
+    // key for a setting that is gone (its plugin was unloaded) must not be saved.
+    inline bool SettingStillExists(const std::vector<SettingRow>& settings, const KeyRow& row)
+    {
+        for (const SettingRow& s : settings)
+            if (Detail::EqualNoCase(s.mod, row.mod) && s.section == row.settingSection && s.key == row.settingKey)
+                return true;
+        return false;
+    }
 }

@@ -1510,6 +1510,10 @@ namespace UI::ModLoaderWindow
             ImGui::SetScrollY(0.0f);
             s_scrollToKeyOffer = false;
         }
+        // A prompt can wait while the player visits other tabs: bring the rows up to
+        // date first, which drops it if its plugin is gone.
+        if (UI::KeysTab::HasPending())
+            UI::KeysTab::Refresh(KeysInputStamp(), &GatherKeysInput);
         UI::KeysTab::DrawPending(&StartKeyRebind, &CommitKeyRebind);
     }
 
@@ -1521,6 +1525,13 @@ namespace UI::ModLoaderWindow
         // No keybind fires while the user is picking one -- otherwise pressing
         // the new key also opens whatever menu is already on it.
         Hooks::Input::NoteKeybindCaptureFrame();
+
+        // The key-in-use check at the end of this pick looks at the game's keys, which
+        // are read only while asked for. Ask from the first frame of the pick, on any
+        // tab that starts one: the pick waits for keys to be released and then for a
+        // press, so rows are read well before the check runs, and the snapshot is at
+        // most a second old when it does.
+        Hooks::Input::GameKeys::Want();
 
         // OpenPopup must be called at the same ID-stack level as BeginPopupModal.
         // The button that sets pendingOpen lives inside a BeginTable, so we defer here.

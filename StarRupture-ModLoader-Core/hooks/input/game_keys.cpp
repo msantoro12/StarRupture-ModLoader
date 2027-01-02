@@ -94,10 +94,15 @@ namespace Hooks::Input::GameKeys
 		}
 
 		// The active key profile: GetActiveKeyProfile takes nothing and returns one pointer.
+		// Called only when the function's parameter block is exactly that one pointer,
+		// so the call cannot write past the buffer.
 		bool GetActiveProfile(SDK::UObject* settings, SDK::UObject** out)
 		{
-			alignas(8) uint8_t params[64] = {};
-			if (!GW::InvokeUFunctionByName(settings, "EnhancedInputUserSettings", "GetActiveKeyProfile", params))
+			SDK::UFunction* func = GW::ResolveUFunction("EnhancedInputUserSettings", "GetActiveKeyProfile");
+			if (!func || static_cast<size_t>(func->Size) != sizeof(SDK::UObject*))
+				return false;
+			alignas(8) uint8_t params[sizeof(SDK::UObject*)] = {};
+			if (!GW::InvokeResolvedUFunction(settings, func, params))
 				return false;
 			std::memcpy(out, params, sizeof(*out));
 			return true;
@@ -193,7 +198,7 @@ namespace Hooks::Input::GameKeys
 			SDK::UObject* profile = nullptr;
 			if (!GetActiveProfile(settings, &profile))
 			{
-				*why = "the input settings have no GetActiveKeyProfile function here";
+				*why = "the input settings have no GetActiveKeyProfile function here, or it takes more than one pointer";
 				return false;
 			}
 			if (!profile || GW::IsDeadObject(profile))
@@ -236,6 +241,12 @@ namespace Hooks::Input::GameKeys
 				return false;
 			}
 
+			const bool displayIsText  = HasFlag(displayProp, SDK::EClassCastFlags::TextProperty) && displayProp->ElementSize == 16;
+			const bool categoryIsText = HasFlag(categoryProp, SDK::EClassCastFlags::TextProperty) && categoryProp->ElementSize == 16;
+
+			// The stride rounds to 8: the game's key structs hold names, texts, ints
+			// and pointers, none with a stricter alignment, and reflection gives no
+			// alignment to check it against.
 			const int32_t pairStride = GR::ElementStride(valueProp->Offset + valueProp->ElementSize);
 			const int32_t setStride  = GR::ElementStride(elementProp->ElementSize);
 			const uint8_t* map = static_cast<const uint8_t*>(OP::GetPropertyRawPtr(profile, mapProp));
@@ -256,11 +267,12 @@ namespace Hooks::Input::GameKeys
 					row.combo = GR::ComboFor(keyName, SpellKey);
 					if (row.combo.empty())
 						return;   // unbound
-					if (displayProp && displayProp->ElementSize == 16)
+					// Only a text property goes to the text conversion: an FString is 16 bytes too.
+					if (displayIsText)
 						row.action = TextOf(mapping + displayProp->Offset);
 					if (row.action.empty())
 						row.action = name;
-					if (categoryProp && categoryProp->ElementSize == 16)
+					if (categoryIsText)
 						row.situation = TextOf(mapping + categoryProp->Offset);
 					rows->push_back(std::move(row));
 				});

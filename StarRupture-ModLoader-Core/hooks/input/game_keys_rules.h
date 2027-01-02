@@ -21,7 +21,7 @@
 namespace Hooks::Input::GameKeysRules
 {
 	// A set the game hands over is read only when it looks sane.
-	constexpr int32_t kMaxElements = 512;   // most elements read from one set
+	constexpr int32_t kMaxElements = 512;   // most slots a set may have; a larger one is refused
 	constexpr int32_t kMaxStride   = 4096;  // largest element (payload + 8) taken
 	constexpr int32_t kMaxRows     = 1024;  // most rows the page is given
 
@@ -46,7 +46,7 @@ namespace Hooks::Input::GameKeysRules
 	// The set's elements, handed to fn(const uint8_t* payload) one at a time, free
 	// slots skipped. Returns how many were handed over, or -1 when the set does
 	// not look like a set (null data, counts out of range, bits too short, stride
-	// out of range); fn is never called then. At most kMaxElements are read.
+	// out of range, more than kMaxElements slots); fn is never called then.
 	template<typename Fn>
 	int32_t ForEachElement(const uint8_t* set, int32_t stride, Fn&& fn)
 	{

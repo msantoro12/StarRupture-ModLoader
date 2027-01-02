@@ -819,6 +819,77 @@ int main()
         }
     }
 
+    std::printf("the game's own keys\n");
+    {
+        const auto isKey = [](const std::string& n) { return n == "n" || n == "f7" || n == "f8" || n == "j"; };
+        const std::vector<Registration> regs = { Reg("F7", "PluginA", 1), Reg("F8", "PluginA", 2) };
+        const std::vector<GameKey> game = { { "Jump", "F7", "On foot" }, { "Crouch", "Ctrl+N", "" }, { "Sprint", "N", "On foot" }, { "Crouch (hold)", "N", "Build" } };
+        std::vector<KeyRow> rows = BuildRows(regs, {}, {}, ModeTable(), game);
+        SortRows(rows, SortBy::Key, true);
+        const Analysis an = Analyze(rows);
+        const auto find = [&](const char* action) -> size_t
+        {
+            for (size_t i = 0; i < rows.size(); ++i)
+                if (rows[i].description == action)
+                    return i;
+            return rows.size();
+        };
+        const size_t jump = find("Jump"), sprint = find("Sprint"), hold = find("Crouch (hold)"), crouch = find("Crouch");
+
+        Check(rows.size() == 6 && rows[jump].source == Source::Game && rows[jump].mod == kGameModName, "game rows are listed as In game");
+        Check(!rows[jump].fromSetting && rows[jump].regId == 0, "a game row has no setting and no registration");
+        Check(an.groups[jump] != 0, "a plugin key and a game key on one combination clash");
+        bool pluginClash = false;
+        for (size_t i = 0; i < rows.size(); ++i)
+            pluginClash = pluginClash || (rows[i].mod == "PluginA" && rows[i].normalized == "f7" && an.groups[i] != 0);
+        Check(pluginClash, "the plugin row of that combination is in the clash too");
+        Check(an.groups[sprint] == 0 && an.groups[hold] == 0, "two game rows on one key do not clash");
+        bool named = false;
+        for (const RowNote& note : an.notes[jump])
+            named = named || note.text == "Clash with PluginA: no description (Always)";
+        for (size_t i = 0; i < rows.size(); ++i)
+            for (const RowNote& note : an.notes[i])
+                named = named || note.text == "Clash with In game: Jump (On foot)";
+        Check(named, "the clash note names the game action and its situation");
+
+        const KeyQuery plain = ParseKeyQuery("n ", isKey);
+        Check(plain.active && RowUsesKey(rows[sprint], plain) && RowUsesKey(rows[crouch], plain), "search 'n ' finds the game rows on N, with or without a modifier");
+        const KeyQuery exact = ParseKeyQuery("ctrl+n ", isKey);
+        Check(exact.active && RowUsesKey(rows[crouch], exact) && !RowUsesKey(rows[sprint], exact), "search 'ctrl+n ' finds only the Ctrl+N game row");
+        Check(FilterRows(rows, "In game").size() == 4, "searching 'In game' finds every game row");
+        Check(FilterRows(rows, "jump").size() == 1 && FilterRows(rows, "build").size() == 1, "the action name and the situation are searched");
+
+        const std::vector<KeyGroup> only = GroupRows(rows, an, GroupBy::Key, true, "");
+        bool hasJump = false;
+        for (const KeyGroup& g : only)
+            for (size_t i : g.rows)
+                hasJump = hasJump || i == jump;
+        Check(only.size() == 1 && hasJump, "Clashes only keeps the game row's group");
+        const std::vector<KeyGroup> onlyByMod = GroupRows(rows, an, GroupBy::Mod, true, "");
+        Check(onlyByMod.size() == 2, "Clashes only by mod keeps the game row and the plugin row");
+
+        size_t f8 = rows.size();
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].mod == "PluginA" && rows[i].normalized == "f8")
+                f8 = i;
+        const std::vector<std::string> toF7 = WouldClashWith(rows, f8, "F7");
+        Check(toF7.size() == 2 && toF7[1] == "In game: Jump (On foot)", "a rebind onto the game key names the game action");
+        Check(WouldClashWith(rows, f8, "F9").empty(), "a rebind onto a free key lists nothing");
+        Check(find("Crouch") < rows.size() && WhenText(rows[crouch]) == "situation not known", "a game row with no situation reads 'situation not known'");
+        Check(!FixedReason(rows[jump]).empty(), "a game row is fixed, with a reason");
+
+        const PageSummary sum = Summarize(rows, an);
+        Check(sum.actions == 6 && sum.keys == 4 && sum.clashKeys == 1, "the counts include the game rows");
+
+        std::vector<KeyRow> plain2 = BuildRows(regs, {}, {}, ModeTable(), {});
+        std::vector<KeyRow> before = BuildRows(regs, {}, {}, ModeTable());
+        bool same = plain2.size() == before.size();
+        for (size_t i = 0; same && i < before.size(); ++i)
+            same = plain2[i].combo == before[i].combo && plain2[i].mod == before[i].mod && plain2[i].source == before[i].source;
+        Check(same && MarkClashes(plain2) == std::vector<int>(plain2.size(), 0), "no game rows: the page is as before");
+        Check(BuildRows({}, {}, {}, ModeTable(), { { "Jump", "", "" } }).empty(), "a game key with no key set is left out");
+    }
+
     std::printf("%s (%d failure%s)\n", g_failures == 0 ? "PASS" : "FAIL", g_failures, g_failures == 1 ? "" : "s");
     return g_failures == 0 ? 0 : 1;
 }

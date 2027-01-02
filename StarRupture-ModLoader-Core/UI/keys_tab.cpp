@@ -76,7 +76,7 @@ namespace UI::KeysTab
 
         void Rebuild(const Input& in)
         {
-            s.rows = KeysPageModel::BuildRows(in.registrations, in.settings, in.declared, in.modes);
+            s.rows = KeysPageModel::BuildRows(in.registrations, in.settings, in.declared, in.modes, in.gameKeys);
             KeysPageModel::SortRows(s.rows, SortFor(s.groupBy), s.ascending);
             s.holdsBack = in.holdsBack;
             s.modes     = in.modes;
@@ -254,7 +254,8 @@ namespace UI::KeysTab
             ImGui::SetTooltip("A clash is two or more keys on the same combination that can be on at the same time, such as F7 and F7.\n"
                               "F7 and Ctrl+F7 are different combinations and do not clash.\n"
                               "%s\n"
-                              "Mods can also declare keys the loader cannot see, such as mouse wheel combinations.",
+                              "Mods can also declare keys the loader cannot see, such as mouse wheel combinations.\n"
+                              "Keys marked In game are the game's own; they count here but can only be changed in the game.",
                               s.holdsBack ? "A key that is held back while another mod's mode is on, or shared on purpose, is not a clash."
                                           : "A key that only works in one mode, such as the camera editor, is not a clash with a key that always works; it gets a note.");
 
@@ -396,7 +397,9 @@ namespace UI::KeysTab
                     DrawDot(live);
                     ImGui::SameLine();
                     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(live ? ImGuiCol_Text : ImGuiCol_TextDisabled));
-                    if (row.modes.empty())
+                    if (row.source == KeysPageModel::Source::Game)
+                        ImGui::TextUnformatted(row.situation.empty() ? "Not known" : row.situation.c_str());
+                    else if (row.modes.empty())
                         ImGui::TextUnformatted("Always");
                     else
                     {
@@ -440,7 +443,7 @@ namespace UI::KeysTab
                     }
                     else
                     {
-                        ImGui::TextDisabled("Fixed");
+                        ImGui::TextDisabled(row.source == KeysPageModel::Source::Game ? "In game" : "Fixed");
                         if (ImGui::IsItemHovered())
                             ImGui::SetTooltip("%s", fixed.c_str());
                     }

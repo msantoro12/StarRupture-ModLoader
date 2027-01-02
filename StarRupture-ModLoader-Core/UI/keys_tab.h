@@ -29,6 +29,7 @@ namespace UI::KeysTab
         KeysPageModel::ModeTable                 modes;        // a copy of the loader's key modes
         std::vector<std::string>                 wheelOwners;  // the mod that owns each wheel handler
         std::vector<KeysPageModel::SharedKey>    shared;       // keys two mods share on purpose
+        std::vector<KeysPageModel::GameKey>      gameKeys;     // the game's own key bindings, read-only
         bool                                     holdsBack = true;   // the "Hold keys back" setting
     };
 

@@ -38,8 +38,10 @@ namespace UI::KeysPageModel
     // no loaded plugin.
     inline constexpr const char* kLoaderModName  = "ModLoader";
     inline constexpr const char* kUnknownModName = "Unknown";
+    // What the Mod column says for the game's own key bindings.
+    inline constexpr const char* kGameModName    = "In game";
 
-    enum class Source { Registered, Declared };
+    enum class Source { Registered, Declared, Game };
     enum class SortBy { Key, Mod };
 
     // --- Input ---
@@ -118,6 +120,17 @@ namespace UI::KeysPageModel
         std::string otherMod;
     };
 
+    // One of the game's own key bindings, as the loader read it: the action as the
+    // game's settings screen names it, the key and modifier set now (spelled as the
+    // registry spells a combination) and the situation or category the game gives
+    // ("" when it gives none).
+    struct GameKey
+    {
+        std::string action;
+        std::string combo;
+        std::string situation;
+    };
+
     // --- Output ---
 
     struct KeyRow
@@ -135,6 +148,7 @@ namespace UI::KeysPageModel
         bool        onRelease    = false;
         bool        noClash      = false;
         uint64_t    regId        = 0;
+        std::string situation;        // a game row: the game's situation for the key, "" = not known
         std::vector<RowMode> modes;   // empty = always
         // The mod declared this combination itself (any mode, or always). False only
         // for a registered key its mod never declared: the loader holds such a key
@@ -396,7 +410,8 @@ namespace UI::KeysPageModel
     inline std::vector<KeyRow> BuildRows(const std::vector<Registration>& registrations,
                                          const std::vector<SettingRow>&   settings,
                                          const std::vector<Declared>&     declared,
-                                         const ModeTable&                 modes = ModeTable())
+                                         const ModeTable&                 modes = ModeTable(),
+                                         const std::vector<GameKey>&      game  = std::vector<GameKey>())
     {
         std::vector<KeyRow> rows;
         rows.reserve(registrations.size() + declared.size());
@@ -532,6 +547,22 @@ namespace UI::KeysPageModel
             state.push_back({ true, !mode, d.description });
         }
 
+        // The game's own keys: one row each, read-only, after every plugin row.
+        for (const GameKey& g : game)
+        {
+            std::string norm = NormalizeCombo(g.combo);
+            if (norm.empty())
+                continue;
+            KeyRow row;
+            row.combo       = g.combo;
+            row.normalized  = std::move(norm);
+            row.mod         = kGameModName;
+            row.description = g.action;
+            row.situation   = g.situation;
+            row.source      = Source::Game;
+            rows.push_back(std::move(row));
+        }
+
         // The loader judges a mod's use of a combination as a whole, so a row is declared
         // when its mod declared that combination anywhere, whatever the description.
         for (KeyRow& row : rows)
@@ -553,6 +584,8 @@ namespace UI::KeysPageModel
     // "Always" or the labels of the row's modes joined with " / ".
     inline std::string WhenText(const KeyRow& row)
     {
+        if (row.source == Source::Game)
+            return row.situation.empty() ? std::string("situation not known") : row.situation;
         if (row.modes.empty())
             return "Always";
         std::string out;
@@ -638,6 +671,15 @@ namespace UI::KeysPageModel
                     together = true;
         if (!together)
             return out;
+
+        // The game's own keys: two of them never clash here (the game handles its own),
+        // and any other row on the same key does, whatever its modes: the situation the
+        // game uses the key in is not known to the loader.
+        if (a.source == Source::Game || b.source == Source::Game)
+        {
+            out.rel = a.source == Source::Game && b.source == Source::Game ? Rel::None : Rel::Clash;
+            return out;
+        }
 
         if (IsSharedPair(a, b, shared))
         {
@@ -1034,6 +1076,7 @@ namespace UI::KeysPageModel
             if (Detail::ContainsNoCase(r.combo, query) ||
                 Detail::ContainsNoCase(r.mod, query) ||
                 Detail::ContainsNoCase(r.description, query) ||
+                Detail::ContainsNoCase(r.situation, query) ||
                 std::any_of(r.modes.begin(), r.modes.end(), [&](const RowMode& m) { return Detail::ContainsNoCase(m.label, query); }))
                 hits.push_back(i);
         }
@@ -1171,6 +1214,8 @@ namespace UI::KeysPageModel
     // Every other row is fixed for now.
     inline std::string FixedReason(const KeyRow& row)
     {
+        if (row.source == Source::Game)
+            return "This is one of the game's own keys, so it can't be changed here.";
         if (row.noClash)
             return "The mod reacts to the mouse wheel and does not say which keys, so there is nothing to change here.";
         if (row.source == Source::Declared)
@@ -1186,6 +1231,8 @@ namespace UI::KeysPageModel
     // on and the loader holds this key back.
     inline bool CanRunNow(const KeyRow& row, const ModeTable& modes, bool holdsBack)
     {
+        if (row.source == Source::Game)
+            return true;   // the loader holds nothing back from the game's own keys
         if (holdsBack && !NeverHeldBack(row))
             for (const ModeInfo& m : modes)
                 if (m.full && m.on && !Detail::EqualNoCase(m.owner, row.mod))

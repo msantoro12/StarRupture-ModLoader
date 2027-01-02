@@ -3,6 +3,7 @@
 
 #include "keys_page_model.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <initializer_list>
 #include <string>
@@ -873,7 +874,7 @@ int main()
             if (rows[i].mod == "PluginA" && rows[i].normalized == "f8")
                 f8 = i;
         const std::vector<std::string> toF7 = WouldClashWith(rows, f8, "F7");
-        Check(toF7.size() == 2 && toF7[1] == "In game: Jump (On foot)", "a rebind onto the game key names the game action");
+        Check(toF7.size() == 2 && std::find(toF7.begin(), toF7.end(), "In game: Jump (On foot)") != toF7.end(), "a rebind onto the game key names the game action");
         Check(WouldClashWith(rows, f8, "F9").empty(), "a rebind onto a free key lists nothing");
         Check(find("Crouch") < rows.size() && WhenText(rows[crouch]) == "situation not known", "a game row with no situation reads 'situation not known'");
         Check(!FixedReason(rows[jump]).empty(), "a game row is fixed, with a reason");

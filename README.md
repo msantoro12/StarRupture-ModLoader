@@ -279,8 +279,17 @@ Click **Mod** to group the page by mod, **Key** to go back (click it again to tu
 **Clash** to put the clashing keys first.
 
 Where a key can be changed from here, its line has **Rebind**. Before it saves, the page tells you what the new
-key would clash with and lets you use it anyway, choose another key or cancel. Where a key cannot be changed
+key would clash with and lets you use it anyway, choose another key or cancel. The same message shows when you set
+a key in the Config tab and when you set one of the loader's own keys in Settings. It only warns, it never blocks.
+It covers another action of the same mod, another mod, the loader's keys and the game's keys. Keys that cannot be
+on at the same time, and keys shared on purpose, do not warn. Where a key cannot be changed
 here, the line says **Fixed**, and hovering it says why.
+
+The game's own key bindings are listed too, as read-only rows marked **In game**: the game's name for the action,
+the key it is set to now and, when the game says, where it applies (such as "On foot"). A key you give a mod that
+clashes with one is marked everywhere clashes show: in the list, in **Clashes only** and in the message before the
+key is accepted, which names the game action. Search finds them too (`n `, `ctrl+n `). To change a game key, use
+the game's own menu; a key changed there shows up here within about a second while the Keys tab is open.
 
 The loader's own two keys can be rebound the same way: the one that opens this window (F2 unless you change it)
 and the one that opens the console (Tilde). Use **Rebind** on their lines here, or the two lines under
@@ -296,7 +305,7 @@ and the one that opens the console (Tilde). Use **Rebind** on their lines here, 
   only works in an editor next to one that always works, or a key a mod never declared next to another mod's mode (both mods get the key). "Held back while ..." says when the loader keeps the key
   from this mod. "Takes this key from ..." names the mod whose full takeover holds it. A grey "Shared with PluginB"
   marks a key two mods share on purpose, so it is not a clash.
-- The line under the list counts keys, such as "40 keys, 2 in a clash". It counts real clashes only.
+- The line under the list counts keys, such as "40 keys, 2 in a clash". It counts real clashes only, and the game's keys are part of the count.
 - A line under the list names mods that react to the mouse wheel without saying how.
 - **Blocks game** means the game does not see the key while it is pressed.
 - **Rebind** opens the same key picker as the Config tab, and works on keys a mod keeps in a setting. A key a mod

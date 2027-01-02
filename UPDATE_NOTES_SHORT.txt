@@ -1,6 +1,6 @@
-New: Keys tab lists every key, including ones mods declare, and marks clashes between mods
+New: Keys tab lists every key, including ones mods declare and the game's own, and marks clashes
 New: type a key and a space in the Keys search box to see only that key's rows
-New: the keys that open the loader window and the console can be rebound on the Keys tab and in Settings
+New: the window and console keys can be rebound on the Keys tab and in Settings; any key in use warns first
 New: Hold keys back (Settings, on by default) lets two mods share a key in different states
 Fixed: rebinding one of two keys that share a combo no longer moves the wrong one
 Fixed: a mod catalog that is not published yet no longer logs a warning at every start

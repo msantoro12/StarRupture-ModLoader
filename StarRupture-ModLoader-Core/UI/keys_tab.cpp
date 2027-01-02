@@ -6,6 +6,7 @@
 #include "imgui/imgui.h"
 #include "theme.h"
 #include "../hooks/input/keybind_registry.h"
+#include "../hooks/input/game_keys.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -253,6 +254,7 @@ namespace UI::KeysTab
 
     void Render(uint64_t stamp, GatherFn gather, RebindFn rebind, CommitFn commit)
     {
+        Hooks::Input::GameKeys::Want();   // the game is read only while this tab is shown
         Refresh(stamp, gather);
         if (s.regroup)
             Regroup();

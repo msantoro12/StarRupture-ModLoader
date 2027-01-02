@@ -2,9 +2,12 @@
 // filters its rows, with no game and no ImGui. See Tests/README.md.
 
 #include "keys_page_model.h"
+#include "hooks/input/game_keys_rules.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -977,6 +980,111 @@ int main()
             const std::vector<KeyRow> games = BuildRows({}, {}, {}, ModeTable(), { { "Jump", "N", "On foot" }, { "Map", "N", "In a menu" } });
             Check(MarkClashes(games) == std::vector<int>(games.size(), 0), "two game rows on one key do not warn");
         }
+    }
+
+    // ---- the game's key reader: the parts that need no game
+    {
+        namespace GK = Hooks::Input::GameKeysRules;
+        std::printf("-- game key reader\n");
+
+        // A synthetic TSet of 8-byte payloads: stride 16, 6 slots, slots 1 and 4 free.
+        const int32_t stride = GK::ElementStride(8);
+        Check(stride == 16, "stride is the payload rounded to 8 plus the 8-byte hash link");
+        Check(GK::ElementStride(0xA8) == 0xB0 && GK::ElementStride(12) == 24, "stride rounds the payload up");
+
+        std::vector<uint8_t> elems(6 * 16, 0);
+        for (int i = 0; i < 6; ++i)
+            elems[static_cast<size_t>(i) * 16] = static_cast<uint8_t>(10 + i);
+        std::vector<uint8_t> set(GK::kSetSize, 0);
+        auto put = [&](size_t off, const void* p, size_t n) { std::memcpy(set.data() + off, p, n); };
+        const uint8_t* dataPtr = elems.data();
+        int32_t numAllocated = 6, numBits = 6;
+        uint32_t bitWord = 0x2D;   // slots 0, 2, 3, 5
+        put(GK::kOffData, &dataPtr, sizeof(dataPtr));
+        put(GK::kOffNumAllocated, &numAllocated, 4);
+        put(GK::kOffNumBits, &numBits, 4);
+        put(GK::kOffBitsInline, &bitWord, 4);
+
+        std::vector<int> seen;
+        int32_t n = GK::ForEachElement(set.data(), stride, [&](const uint8_t* e) { seen.push_back(e[0]); });
+        Check(n == 4 && seen == std::vector<int>({ 10, 12, 13, 15 }), "only allocated slots are read, free ones skipped");
+
+        // The allocation bits behind a pointer win over the inline ones.
+        std::vector<uint32_t> outside(4, 0);
+        outside[0] = 0x01;
+        const uint8_t* outsidePtr = reinterpret_cast<const uint8_t*>(outside.data());
+        put(GK::kOffBitsPointer, &outsidePtr, sizeof(outsidePtr));
+        seen.clear();
+        n = GK::ForEachElement(set.data(), stride, [&](const uint8_t* e) { seen.push_back(e[0]); });
+        Check(n == 1 && seen == std::vector<int>({ 10 }), "bits behind a pointer are used when there is one");
+        const uint8_t* none = nullptr;
+        put(GK::kOffBitsPointer, &none, sizeof(none));
+
+        // An empty set, a null set and bad sizes.
+        std::vector<uint8_t> empty(GK::kSetSize, 0);
+        Check(GK::ForEachElement(empty.data(), stride, [](const uint8_t*) {}) == 0, "an empty set reads as no elements");
+        Check(GK::ForEachElement(nullptr, stride, [](const uint8_t*) {}) == -1, "a null set is refused");
+        Check(GK::ForEachElement(set.data(), 8, [](const uint8_t*) {}) == -1, "a stride below 16 is refused");
+        Check(GK::ForEachElement(set.data(), GK::kMaxStride + 8, [](const uint8_t*) {}) == -1, "a huge stride is refused");
+
+        int32_t bad = -3;
+        put(GK::kOffNumAllocated, &bad, 4);
+        Check(GK::ForEachElement(set.data(), stride, [](const uint8_t*) {}) == -1, "a negative count is refused");
+        bad = GK::kMaxElements + 1;
+        put(GK::kOffNumAllocated, &bad, 4);
+        put(GK::kOffNumBits, &bad, 4);
+        Check(GK::ForEachElement(set.data(), stride, [](const uint8_t*) {}) == -1, "a count over the cap is refused");
+        bad = 3;
+        put(GK::kOffNumAllocated, &numAllocated, 4);
+        put(GK::kOffNumBits, &bad, 4);
+        Check(GK::ForEachElement(set.data(), stride, [](const uint8_t*) {}) == -1, "fewer bits than elements is refused");
+        const uint8_t* nothing = nullptr;
+        put(GK::kOffData, &nothing, sizeof(nothing));
+        put(GK::kOffNumBits, &numBits, 4);
+        Check(GK::ForEachElement(set.data(), stride, [](const uint8_t*) {}) == -1, "null data with a count is refused");
+
+        // Key spelling: the registry's spelling when it knows the name, the game's own otherwise.
+        const auto spell = [](const std::string& name) -> std::string
+        {
+            if (name == "n") return "N";
+            if (name == "LeftShift") return "Shift";
+            return std::string();
+        };
+        Check(GK::ComboFor("n", spell) == "N", "a known key name comes out in the registry's spelling");
+        Check(GK::ComboFor("Gamepad_FaceButton_Bottom", spell) == "Gamepad_FaceButton_Bottom", "an unknown name is kept as the game wrote it");
+        Check(GK::ComboFor("None", spell).empty() && GK::ComboFor("", spell).empty(), "an unbound key has no combo");
+
+        // Unbound rows are left out; the rest stay in order.
+        const std::vector<GameKey> kept = GK::Keep({ { "Jump", "Space", "On foot" }, { "Unused", "", "On foot" }, { "", "F1", "" }, { "Map", "M", "" } });
+        Check(kept.size() == 2 && kept[0].action == "Jump" && kept[1].action == "Map", "unbound rows are left out");
+
+        // The store: a change bumps the revision, the same rows again do not.
+        GK::Store store;
+        Check(store.Snapshot().empty() && store.Revision() == 0, "a new store holds no rows");
+        Check(!store.Publish({}), "publishing nothing into an empty store changes nothing");
+        Check(store.Publish(kept) && store.Revision() == 1, "new rows bump the revision");
+        Check(!store.Publish(kept) && store.Revision() == 1, "the same rows do not bump the revision");
+        std::vector<GameKey> moved = kept;
+        moved[0].combo = "F";
+        Check(store.Publish(moved) && store.Revision() == 2 && store.Snapshot()[0].combo == "F", "a changed key bumps the revision");
+        Check(store.Publish({}) && store.Snapshot().empty() && store.Revision() == 3, "rows going away bump the revision once (class missing)");
+        Check(!store.Publish({}) && store.Revision() == 3, "still empty: no bump");
+
+        // The model takes the rows as they come: a search for "n " finds a game N.
+        const std::vector<KeyRow> rows = BuildRows({}, {}, {}, ModeTable(), GK::Keep({ { "Map", "N", "On foot" } }));
+        Check(rows.size() == 1 && rows[0].description == "Map" && rows[0].mod == kGameModName, "the page builds a row from a reader row");
+
+        // The schedule: nothing unless asked, once on the first ask, then about once a second.
+        GK::Schedule s;
+        Check(!s.Due(1000), "no refresh before the tab asks");
+        s.Want(1000);
+        Check(s.Due(1000), "refresh on the first ask");
+        Check(!s.Due(1500), "not again within a second");
+        s.Want(1900);
+        Check(s.Due(2000), "again after a second while asked");
+        Check(!s.Due(5000), "nothing after the asks stop");
+        s.Want(6000);
+        Check(s.Due(6000), "a new ask refreshes at once");
     }
 
     std::printf("%s (%d failure%s)\n", g_failures == 0 ? "PASS" : "FAIL", g_failures, g_failures == 1 ? "" : "s");

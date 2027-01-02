@@ -15,6 +15,7 @@
 #include "plugins/plugin_watchdog.h"
 #ifdef MODLOADER_CLIENT_BUILD
 #include "UI/image_pump.h"
+#include "hooks/input/game_keys.h"
 #endif
 #include <atomic>
 #include <vector>
@@ -193,6 +194,22 @@ namespace Hooks::EngineTick
 			{
 				QueryPerformanceCounter(&pumpEnd);
 				imagePumpMs = (pumpEnd.QuadPart - pumpStart.QuadPart) * 1000.0 / static_cast<double>(g_qpcFrequency.QuadPart);
+			}
+		}
+
+		// The game's own key bindings for the Keys page: read here, on the game thread,
+		// and only while that tab is shown.
+		try
+		{
+			Hooks::Input::GameKeys::Tick();
+		}
+		catch (...)
+		{
+			static bool s_loggedKeys = false;
+			if (!s_loggedKeys)
+			{
+				s_loggedKeys = true;
+				ModLoaderLogger::LogError(L"[EngineTick::Detour] Exception caught reading the game's key bindings");
 			}
 		}
 #endif

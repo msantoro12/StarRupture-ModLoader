@@ -26,6 +26,7 @@
 #include "hooks/input/loader_keys.h"
 #include "hooks/input/key_modes.h"
 #include "hooks/input/declared_keys.h"
+#include "hooks/input/game_keys.h"
 #include "hooks/input/mouse_wheel_registry.h"
 #include "console_window.h"
 #include "logging_tab.h"
@@ -2120,6 +2121,8 @@ namespace UI::ModLoaderWindow
         for (Hooks::Input::DeclaredKeyInfo& d : Hooks::Input::EnumerateDeclaredKeys())
             out.declared.push_back({std::move(d.ownerPlugin), std::move(d.combo), std::move(d.description), std::move(d.mode)});
 
+        out.gameKeys = Hooks::Input::GameKeys::Snapshot();
+
         for (Hooks::Input::ModeEntry& m : Hooks::Input::EnumerateModes())
             out.modes.push_back({std::move(m.name), std::move(m.label), std::move(m.labelChain), std::move(m.ownerPlugin), m.on, m.known, m.full});
 
@@ -2185,6 +2188,7 @@ namespace UI::ModLoaderWindow
         mix(Hooks::Input::GetRegistrationRevision());
         mix(Hooks::MouseWheel::GetRevision());
         mix(Hooks::Input::DeclaredKeys::Revision());
+        mix(Hooks::Input::GameKeys::Revision());
         mix(Hooks::Input::KeyModes::Revision());
         mix(UI::GlobalSettings::GetHoldKeysBack() ? 1u : 2u);
 
